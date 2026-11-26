@@ -21,13 +21,16 @@
         })();
     </script>
     <title>Đăng nhập Admin | Computer Store</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v={{ @filemtime(public_path('favicon.svg')) ?: 1 }}">
+    <link rel="icon" type="image/x-icon" href="/favicon.ico?v={{ @filemtime(public_path('favicon.ico')) ?: 1 }}">
+    <link rel="shortcut icon" href="/favicon.ico?v={{ @filemtime(public_path('favicon.ico')) ?: 1 }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
-    <link rel="stylesheet" href="/css/lucian-tokens.css">
-    <link rel="stylesheet" href="/css/lucian-components.css">
+    <link rel="stylesheet" href="/css/lucian-tokens.css?v={{ @filemtime(public_path('css/lucian-tokens.css')) ?: 1 }}">
+    <link rel="stylesheet" href="/css/lucian-components.css?v={{ @filemtime(public_path('css/lucian-components.css')) ?: 1 }}">
 </head>
 <body>
     <div class="position-fixed top-0 end-0 p-3 z-3">

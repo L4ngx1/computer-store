@@ -62,7 +62,7 @@
                                     </div>
 
                                     <div class="col-12 col-lg-5 order-1 order-lg-2">
-                                        <a href="{{ route('client.product', $product->slug) }}" class="hero-split-media d-block text-decoration-none">
+                                        <a href="{{ route('client.product', $product->slug) }}" class="hero-split-media text-decoration-none">
                                             <img src="{{ $product->thumbnail ?: '/images/placeholder-product.svg' }}"
                                                  width="420"
                                                  height="290"

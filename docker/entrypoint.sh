@@ -8,6 +8,7 @@ fi
 
 mkdir -p storage/app/public storage/framework/cache storage/framework/sessions \
     storage/framework/views storage/logs bootstrap/cache
+rm -f storage/framework/views/*.php
 chown -R www-data:www-data storage bootstrap/cache
 
 if [ ! -e public/storage ] && [ ! -L public/storage ]; then

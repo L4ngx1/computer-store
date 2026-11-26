@@ -23,9 +23,9 @@
                             Giảm {{ round((($product->price - $product->sale_price) / $product->price) * 100) }}%
                         </span>
                     @endif
-                    <button type="button" class="btn border-0 p-0 w-100 bg-transparent position-relative" id="openProductLightboxBtn" aria-label="Phóng to ảnh sản phẩm">
+                    <button type="button" class="d-block w-100 border-0 p-0 bg-transparent position-relative" id="openProductLightboxBtn" style="cursor: zoom-in;" aria-label="Phóng to ảnh sản phẩm">
                         <img src="{{ $product->thumbnail ?: '/images/placeholder-product.svg' }}" alt="{{ $product->name }}" class="main-product-image" id="mainProductImage" width="520" height="450">
-                        <span class="badge text-bg-dark bg-opacity-50 position-absolute bottom-0 end-0 m-3 rounded-pill px-3 py-2 small">
+                        <span class="product-zoom-pill position-absolute bottom-0 end-0 m-3 rounded-pill px-3 py-1 small fw-semibold" style="top: auto; background: rgba(15, 23, 42, 0.72); color: #fff; backdrop-filter: blur(4px);">
                             <i class="bi bi-arrows-fullscreen me-1" aria-hidden="true"></i>Phóng to
                         </span>
                     </button>

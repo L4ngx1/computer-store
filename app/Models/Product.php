@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
@@ -46,7 +47,10 @@ class Product extends Model
         return $this->belongsTo(Brand::class);
     }
 
-    public function images()
+    /**
+     * @return HasMany<ProductImage, $this>
+     */
+    public function images(): HasMany
     {
         return $this->hasMany(ProductImage::class);
     }

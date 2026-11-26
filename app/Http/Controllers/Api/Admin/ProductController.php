@@ -6,6 +6,7 @@ use App\Http\Controllers\ApiController;
 use App\Models\AuditLog;
 use App\Models\InventoryMovement;
 use App\Models\Product;
+use App\Models\ProductImage;
 use App\Support\SearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -247,6 +248,7 @@ class ProductController extends ApiController
             if (! empty($deleteIds)) {
                 $imagesToDelete = $product->images()->whereIn('id', $deleteIds)->get();
                 foreach ($imagesToDelete as $image) {
+                    /** @var ProductImage $image */
                     $imagePath = $image->getRawOriginal('image_path');
                     if ($imagePath) {
                         $oldFilesToDelete[] = $imagePath;
@@ -259,8 +261,9 @@ class ProductController extends ApiController
                 if (! $replacementFile) {
                     continue;
                 }
+                /** @var ProductImage|null $image */
                 $image = $product->images()->whereKey((int) $imageId)->first();
-                if (! $image || in_array((int) $imageId, $deleteIds, true)) {
+                if (! $image instanceof ProductImage || in_array((int) $imageId, $deleteIds, true)) {
                     continue;
                 }
 

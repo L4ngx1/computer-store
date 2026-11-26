@@ -10,11 +10,6 @@ use Illuminate\Support\Facades\Auth;
 
 class CartController extends Controller
 {
-    /**
-     * Lấy giỏ hàng hiện tại dưới dạng [product_id => quantity].
-     * - User đã đăng nhập: lưu trong bảng cart_items.
-     * - Khách (guest): lưu trong session.
-     */
     private function getCart(): array
     {
         if (Auth::check()) {
@@ -27,27 +22,22 @@ class CartController extends Controller
         return session('cart', []);
     }
 
-    /**
-     * Giới hạn số lượng theo tồn kho của sản phẩm.
-     */
     private function clampToStock(Product $product, int $quantity): int
     {
-        $quantity = max(1, $quantity);
-
-        if ($product->stock > 0) {
-            $quantity = min($quantity, $product->stock);
+        if (! $product->is_active || $product->stock <= 0) {
+            return 0;
         }
 
-        return $quantity;
+        $quantity = max(1, $quantity);
+
+        return min($quantity, (int) $product->stock);
     }
 
-    /**
-     * Lưu số lượng cho một sản phẩm vào giỏ (DB hoặc session).
-     */
     private function persist(int $productId, int $quantity): void
     {
         if ($quantity <= 0) {
             $this->forget($productId);
+
             return;
         }
 
@@ -63,9 +53,6 @@ class CartController extends Controller
         }
     }
 
-    /**
-     * Xóa một sản phẩm khỏi giỏ.
-     */
     private function forget(int $productId): void
     {
         if (Auth::check()) {
@@ -82,13 +69,20 @@ class CartController extends Controller
     public function index()
     {
         $cart = $this->getCart();
+        $productIds = array_keys($cart);
 
-        $products = Product::whereIn('id', array_keys($cart))->get();
+        /** @var \Illuminate\Support\Collection<int, Product> $products */
+        $products = ! empty($productIds)
+            ? Product::query()->whereIn('id', $productIds)->where('is_active', true)->get()
+            : collect();
 
-        $cartItems = $products->map(function (Product $product) use ($cart) {
+        $cartItems = $products->map(function ($product) use ($cart) {
+            /** @var Product $product */
+            $qty = min((int) ($cart[$product->id] ?? 0), max(0, (int) $product->stock));
+
             return (object) [
-                'product'  => $product,
-                'quantity' => $cart[$product->id] ?? 0,
+                'product' => $product,
+                'quantity' => $qty,
             ];
         })->filter(fn ($item) => $item->quantity > 0)->values();
 
@@ -104,63 +98,152 @@ class CartController extends Controller
         $product = Product::where('is_active', true)->findOrFail((int) $id);
 
         if ($product->stock <= 0) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Sản phẩm đã hết hàng!',
+                ], 422);
+            }
+
             return redirect()->back()->with('cart_error', 'Sản phẩm đã hết hàng!');
         }
 
         $addQuantity = max(1, (int) $request->input('quantity', 1));
         $cart = $this->getCart();
-        $currentQuantity = $cart[$product->id] ?? 0;
+        $currentQuantity = (int) ($cart[$product->id] ?? 0);
 
         $quantity = $this->clampToStock($product, $currentQuantity + $addQuantity);
 
         $this->persist($product->id, $quantity);
 
-        return redirect()->back()
+        if ($request->expectsJson()) {
+            $updatedCart = $this->getCart();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Đã thêm "' . $product->name . '" vào giỏ hàng!',
+                'cart_count' => (int) array_sum($updatedCart),
+                'product_id' => $product->id,
+                'quantity' => $quantity,
+            ]);
+        }
+
+        return redirect()->to($request->boolean('buy_now') ? route('client.checkout') : url()->previous())
             ->with('cart_success', 'Đã thêm sản phẩm vào giỏ hàng!');
+    }
+
+    private function buildCartSummaryPayload(): array
+    {
+        $cart = $this->getCart();
+        $productIds = array_keys($cart);
+        /** @var \Illuminate\Support\Collection<int, Product> $products */
+        $products = ! empty($productIds)
+            ? Product::query()->whereIn('id', $productIds)->where('is_active', true)->get()
+            : collect();
+
+        $items = [];
+        $total = 0.0;
+        $cartCount = 0;
+
+        foreach ($products as $product) {
+            /** @var Product $product */
+            $qty = min((int) ($cart[$product->id] ?? 0), max(0, (int) $product->stock));
+            if ($qty <= 0) {
+                continue;
+            }
+            $unitPrice = (float) ($product->sale_price ?? $product->price);
+            $lineTotal = $unitPrice * $qty;
+            $total += $lineTotal;
+            $cartCount += $qty;
+            $items[$product->id] = [
+                'quantity' => $qty,
+                'line_total' => $lineTotal,
+                'line_total_formatted' => number_format($lineTotal, 0, ',', '.') . 'đ',
+            ];
+        }
+
+        return [
+            'items' => $items,
+            'total' => $total,
+            'total_formatted' => number_format($total, 0, ',', '.') . 'đ',
+            'cart_count' => $cartCount,
+        ];
     }
 
     public function update(Request $request)
     {
         $validated = $request->validate([
-            'quantities'   => 'required|array',
+            'quantities' => 'required|array',
             'quantities.*' => 'integer|min:0',
         ]);
 
-        $products = Product::whereIn('id', array_keys($validated['quantities']))->get()->keyBy('id');
         $currentCart = $this->getCart();
+        $ids = array_intersect(array_map('intval', array_keys($validated['quantities'])), array_keys($currentCart));
+        $products = ! empty($ids)
+            ? Product::whereIn('id', $ids)->where('is_active', true)->get()->keyBy('id')
+            : collect();
+
+        $clampedMessages = [];
 
         foreach ($validated['quantities'] as $id => $qty) {
-            $id  = (int) $id;
+            $id = (int) $id;
             $qty = (int) $qty;
 
-            // Chỉ cập nhật nếu số lượng thực sự thay đổi để tối ưu
-            if (($currentCart[$id] ?? 0) === $qty) {
+            if (! array_key_exists($id, $currentCart)) {
                 continue;
             }
 
             $product = $products->get($id);
 
-            if (!$product) {
+            if (! $product) {
+                $this->forget($id);
                 continue;
             }
 
-            $qty = $qty > 0 ? $this->clampToStock($product, $qty) : 0;
-            $this->persist($id, $qty);
+            $clampedQty = $qty > 0 ? $this->clampToStock($product, $qty) : 0;
+            if ($qty > $clampedQty && $clampedQty > 0) {
+                $clampedMessages[] = '"' . $product->name . '" chỉ còn ' . $clampedQty . ' sản phẩm.';
+            }
+
+            if (($currentCart[$id] ?? 0) === $clampedQty) {
+                continue;
+            }
+
+            $this->persist($id, $clampedQty);
+        }
+
+        $message = $clampedMessages !== []
+            ? implode(' ', $clampedMessages)
+            : 'Giỏ hàng đã được cập nhật!';
+
+        if ($request->expectsJson()) {
+            return response()->json(array_merge([
+                'success' => true,
+                'message' => $message,
+                'clamped' => $clampedMessages !== [],
+            ], $this->buildCartSummaryPayload()));
         }
 
         return redirect()->route('client.cart')
-            ->with('cart_success', 'Giỏ hàng đã được cập nhật!');
+            ->with('cart_success', $message);
     }
 
-    public function remove(int|string $id)
+    public function remove(Request $request, int|string $id)
     {
         $this->forget((int) $id);
+
+        if ($request->expectsJson()) {
+            return response()->json(array_merge([
+                'success' => true,
+                'message' => 'Đã xóa sản phẩm khỏi giỏ hàng!',
+            ], $this->buildCartSummaryPayload()));
+        }
 
         return redirect()->route('client.cart')
             ->with('cart_success', 'Đã xóa sản phẩm!');
     }
 
-    public function clear()
+    public function clear(Request $request)
     {
         if (Auth::check()) {
             CartItem::where('user_id', Auth::id())->delete();
@@ -168,17 +251,40 @@ class CartController extends Controller
             session()->forget('cart');
         }
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Đã xóa toàn bộ giỏ hàng!',
+                'items' => [],
+                'total' => 0,
+                'total_formatted' => '0đ',
+                'cart_count' => 0,
+            ]);
+        }
+
         return redirect()->route('client.cart')
             ->with('cart_success', 'Đã xóa toàn bộ giỏ hàng!');
     }
 
-    /**
-     * Hợp nhất giỏ hàng trong session (guest) vào DB sau khi user đăng nhập.
-     * Gọi hàm này trong luồng đăng nhập (ClientAuthController@store).
-     */
     public static function mergeSessionCart(int $userId): void
     {
         $cart = session('cart', []);
+        if (empty($cart)) {
+            return;
+        }
+
+        $productIds = array_values(array_unique(array_map('intval', array_keys($cart))));
+        $products = Product::query()
+            ->whereIn('id', $productIds)
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('id');
+
+        $existingItems = CartItem::query()
+            ->where('user_id', $userId)
+            ->whereIn('product_id', $productIds)
+            ->get()
+            ->keyBy('product_id');
 
         foreach ($cart as $productId => $qty) {
             $productId = (int) $productId;
@@ -187,22 +293,19 @@ class CartController extends Controller
                 continue;
             }
 
-            $product = Product::query()
-                ->whereKey($productId)
-                ->where('is_active', true)
-                ->first();
-
+            $product = $products->get($productId);
             if (! $product || $product->stock <= 0) {
                 continue;
             }
 
-            $item = CartItem::firstOrNew([
-                'user_id'    => $userId,
+            $item = $existingItems->get($productId) ?? new CartItem([
+                'user_id' => $userId,
                 'product_id' => $productId,
             ]);
+
             $item->quantity = min(
-                $product->stock,
-                ($item->quantity ?? 0) + $qty
+                (int) $product->stock,
+                ((int) ($item->quantity ?? 0)) + $qty
             );
             $item->save();
         }

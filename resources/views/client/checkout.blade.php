@@ -3,7 +3,14 @@
 @section('title', 'Thanh Toán')
 
 @section('content')
-    <div class="container py-5">
+    @php
+        $fullName = trim((string) (Auth::user()->name ?? ''));
+        $nameParts = $fullName !== '' ? preg_split('/\s+/', $fullName) : [];
+        $defaultFirstName = $nameParts[0] ?? '';
+        $defaultLastName = count($nameParts) > 1 ? implode(' ', array_slice($nameParts, 1)) : $defaultFirstName;
+    @endphp
+    <div class="py-3">
+        @include('partials.lucian.checkout-steps', ['currentStep' => 1])
         <div class="text-center mb-5">
             <h1 class="h2 fw-bold">Thanh Toán</h1>
             <p class="text-muted">Vui lòng kiểm tra thông tin kỹ lưỡng trước khi hoàn tất đặt hàng.</p>
@@ -12,7 +19,6 @@
         <form action="{{ route('client.checkout.store') }}" method="POST">
             @csrf
             <div class="row g-5">
-                <!-- Cột thông tin giao hàng -->
                 <div class="col-lg-8">
                     <h2 class="h5 fw-bold mb-4">Thông tin giao hàng</h2>
 
@@ -32,14 +38,12 @@
                                 <div class="col-md-6">
                                     <label for="first_name" class="form-label">Họ *</label>
                                     <input type="text" class="form-control" id="first_name" name="first_name"
-                                        value="{{ old('first_name', Auth::user()->name ? explode(' ', Auth::user()->name)[0] : '') }}"
-                                        required>
+                                        value="{{ old('first_name', $defaultFirstName) }}" required>
                                 </div>
                                 <div class="col-md-6">
                                     <label for="last_name" class="form-label">Tên *</label>
                                     <input type="text" class="form-control" id="last_name" name="last_name"
-                                        value="{{ old('last_name', Auth::user()->name ? substr(strstr(Auth::user()->name, ' '), 1) : '') }}"
-                                        required>
+                                        value="{{ old('last_name', $defaultLastName) }}" required>
                                 </div>
                                 <div class="col-12">
                                     <label for="email" class="form-label">Email *</label>
@@ -59,18 +63,15 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label for="city" class="form-label">Thành phố / Tỉnh *</label>
-                                    <input type="text" class="form-control" id="city" name="city" value="{{ old('city') }}"
-                                        required>
+                                    <input type="text" class="form-control" id="city" name="city" value="{{ old('city') }}" required>
                                 </div>
                                 <div class="col-md-6">
                                     <label for="zip" class="form-label">Mã bưu điện (ZIP) *</label>
-                                    <input type="text" class="form-control" id="zip" name="zip" value="{{ old('zip') }}"
-                                        required>
+                                    <input type="text" class="form-control" id="zip" name="zip" value="{{ old('zip') }}" required>
                                 </div>
                                 <div class="col-12">
                                     <label for="company" class="form-label">Công ty (Tùy chọn)</label>
-                                    <input type="text" class="form-control" id="company" name="company"
-                                        value="{{ old('company') }}">
+                                    <input type="text" class="form-control" id="company" name="company" value="{{ old('company') }}">
                                 </div>
                             </div>
                         </div>
@@ -80,20 +81,17 @@
                     <div class="card border-0 shadow-sm rounded-4">
                         <div class="card-body p-2">
                             <div class="list-group list-group-flush">
-                                <label
-                                    class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <label class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                                     <div>
-                                        <input class="form-check-input me-2" type="radio" name="shipping" value="standard"
-                                            checked>
+                                        <input class="form-check-input me-2" type="radio" name="shipping" value="standard" {{ old('shipping', 'standard') === 'standard' ? 'checked' : '' }}>
                                         <span class="fw-bold">Giao hàng tiêu chuẩn</span>
                                         <small class="d-block text-muted">Giao hàng trong 2-5 ngày làm việc</small>
                                     </div>
                                     <span class="fw-bold">Miễn phí</span>
                                 </label>
-                                <label
-                                    class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                                <label class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                                     <div>
-                                        <input class="form-check-input me-2" type="radio" name="shipping" value="pickup">
+                                        <input class="form-check-input me-2" type="radio" name="shipping" value="pickup" {{ old('shipping') === 'pickup' ? 'checked' : '' }}>
                                         <span class="fw-bold">Nhận tại cửa hàng</span>
                                         <small class="d-block text-muted">Nhận hàng tại 175 Tây Sơn, Đống Đa, Hà Nội</small>
                                     </div>
@@ -105,24 +103,12 @@
 
                     <h2 class="h5 fw-bold mb-4 mt-5">Phương thức thanh toán</h2>
                     <div class="card border-0 shadow-sm rounded-4">
-                        <div class="card-body p-2">
-                            <div class="list-group list-group-flush">
-                                <label class="list-group-item list-group-item-action d-flex align-items-center">
-                                    <input class="form-check-input me-3" type="radio" name="payment_method" value="cod"
-                                        checked>
-                                    <i class="bi bi-cash-coin fs-4 me-3 text-primary"></i>
-                                    <div>
-                                        <span class="fw-bold">Thanh toán khi nhận hàng (COD)</span>
-                                        <small class="d-block text-muted">Thanh toán bằng tiền mặt khi shipper giao
-                                            hàng.</small>
-                                    </div>
-                                </label>
-                            </div>
+                        <div class="card-body p-3">
+                            @include('partials.lucian.payment-method')
                         </div>
                     </div>
                 </div>
 
-                <!-- Cột tóm tắt đơn hàng -->
                 <div class="col-lg-4">
                     <div class="card border-0 shadow-sm rounded-4 position-sticky" style="top: 2rem;">
                         <div class="card-body p-4">
@@ -131,26 +117,32 @@
                                 @forelse($cartItems as $item)
                                     <div class="list-group-item d-flex justify-content-between align-items-center px-0">
                                         <div class="d-flex align-items-center">
-                                            <img src="{{ $item->product->thumbnail ?: asset('favicon.ico') }}"
+                                            <img src="{{ $item->product->thumbnail ?: '/images/placeholder-product.svg' }}"
                                                 alt="{{ $item->product->name }}" class="rounded me-3"
                                                 style="width: 60px; height: 60px; object-fit: contain;">
                                             <div>
-                                                <div class="fw-bold small text-truncate" style="max-width: 150px;">
-                                                    {{ $item->product->name }}</div>
+                                                <div class="fw-bold small text-truncate" style="max-width: 150px;">{{ $item->product->name }}</div>
                                                 <div class="small text-muted">Số lượng: {{ $item->quantity }}</div>
                                             </div>
                                         </div>
-                                        <span
-                                            class="fw-bold small">{{ number_format(($item->product->sale_price ?? $item->product->price) * $item->quantity, 0, ',', '.') }}đ</span>
+                                        <span class="fw-bold small">{{ number_format(($item->product->sale_price ?? $item->product->price) * $item->quantity, 0, ',', '.') }}đ</span>
                                     </div>
                                 @empty
                                     <p class="text-muted text-center">Giỏ hàng của bạn đang trống.</p>
                                 @endforelse
                             </div>
 
+                            <div class="mb-3">
+                                @include('partials.lucian.coupon-apply')
+                            </div>
+
                             <div class="d-flex justify-content-between mb-2">
                                 <span class="text-muted">Tạm tính</span>
                                 <span class="fw-bold">{{ number_format($total, 0, ',', '.') }}đ</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 text-success" id="checkoutDiscountRow" @if(($discount ?? 0) <= 0) hidden @endif>
+                                <span>Giảm giá mã ưu đãi</span>
+                                <span class="fw-bold" id="checkoutDiscountAmount">-{{ number_format($discount ?? 0, 0, ',', '.') }}đ</span>
                             </div>
                             <div class="d-flex justify-content-between mb-3">
                                 <span class="text-muted">Phí vận chuyển</span>
@@ -159,7 +151,7 @@
                             <hr>
                             <div class="d-flex justify-content-between fw-bold fs-5 mb-4">
                                 <span>Tổng cộng</span>
-                                <span>{{ number_format($total, 0, ',', '.') }}đ</span>
+                                <span id="checkoutFinalTotal">{{ number_format($finalTotal ?? $total, 0, ',', '.') }}đ</span>
                             </div>
 
                             <div class="d-grid gap-2">

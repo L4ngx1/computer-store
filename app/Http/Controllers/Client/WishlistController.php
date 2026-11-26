@@ -3,25 +3,25 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use App\Models\Wishlist;
 use App\Models\Product;
-use Illuminate\Http\RedirectResponse;
+use App\Models\Wishlist;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 
 class WishlistController extends Controller
 {
-    public function __construct()
-    {
-        // Middleware được áp dụng ở routes/web.php (auth)
-    }
-
-    /**
-     * Thêm hoặc xóa sản phẩm khỏi wishlist (toggle).
-     */
     public function toggle(Product $product): JsonResponse|RedirectResponse
     {
+        if (! $product->is_active) {
+            if (request()->wantsJson()) {
+                return response()->json(['message' => 'Sản phẩm không còn kinh doanh.'], 404);
+            }
+
+            return back()->with('error', 'Sản phẩm không còn kinh doanh.');
+        }
+
         $wishlist = Wishlist::where('user_id', Auth::id())
             ->where('product_id', $product->id)
             ->first();
@@ -31,10 +31,14 @@ class WishlistController extends Controller
             $message = 'Đã xóa khỏi danh sách yêu thích.';
             $added = false;
         } else {
-            Wishlist::create([
-                'user_id' => Auth::id(),
-                'product_id' => $product->id,
-            ]);
+            try {
+                Wishlist::create([
+                    'user_id' => Auth::id(),
+                    'product_id' => $product->id,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                // Concurrent double-click: already added
+            }
             $message = 'Đã thêm vào danh sách yêu thích.';
             $added = true;
         }
@@ -46,13 +50,11 @@ class WishlistController extends Controller
         return back()->with('success', $message);
     }
 
-    /**
-     * Xem danh sách yêu thích.
-     */
     public function index()
     {
         $wishlists = Auth::user()->wishlist()
-            ->with('product:id,name,slug,thumbnail,price,sale_price,stock')
+            ->whereHas('product', fn ($q) => $q->where('is_active', true))
+            ->with('product:id,name,slug,thumbnail,price,sale_price,stock,is_active')
             ->latest()
             ->paginate(12);
 

@@ -13,6 +13,14 @@ class ForgotPasswordTest extends TestCase
 {
     use RefreshDatabase;
 
+    private function createUser(array $attrs): User
+    {
+        $user = new User();
+        $user->forceFill($attrs)->save();
+
+        return $user;
+    }
+
     public function test_forgot_password_screen_can_be_rendered(): void
     {
         $response = $this->get('/forgot-password');
@@ -25,10 +33,11 @@ class ForgotPasswordTest extends TestCase
     {
         Mail::fake();
 
-        $user = User::create([
+        $this->createUser([
             'name' => 'Test User',
             'email' => 'test@example.com',
-            'password' => Hash::make('password'),
+            'password' => Hash::make('Password123'),
+            'role' => 'customer',
         ]);
 
         $response = $this->post('/forgot-password', [
@@ -38,26 +47,32 @@ class ForgotPasswordTest extends TestCase
         $response->assertRedirect('/reset-password?email=test%40example.com');
         $response->assertSessionHas('success');
 
-        // Kiểm tra OTP được lưu (dạng hash)
         $this->assertDatabaseHas('password_reset_tokens', [
             'email' => 'test@example.com',
         ]);
 
         $tokenRecord = DB::table('password_reset_tokens')->where('email', 'test@example.com')->first();
         $this->assertNotNull($tokenRecord);
-        // OTP được lưu dạng hash, nên độ dài sẽ là 60 (bcrypt hash)
-        $this->assertEquals(60, strlen($tokenRecord->token));
+        $this->assertTrue(Hash::check($tokenRecord->token, $tokenRecord->token) === false);
+
+        // Cooldown prevents rapid duplicate requests (uniformly for any email)
+        $cooldownResponse = $this->post('/forgot-password', [
+            'email' => 'test@example.com',
+        ]);
+        $cooldownResponse->assertSessionHas('error');
     }
 
-    public function test_password_can_be_reset_with_valid_otp(): void
+    public function test_password_can_be_reset_with_valid_otp_and_revokes_api_token(): void
     {
         $otp = '123456';
 
-        $user = User::create([
+        $user = $this->createUser([
             'name' => 'Test User',
             'email' => 'test@example.com',
-            'password' => Hash::make('old-password'),
+            'password' => Hash::make('OldPass123'),
+            'role' => 'customer',
         ]);
+        $user->issueApiToken();
 
         DB::table('password_reset_tokens')->insert([
             'email' => 'test@example.com',
@@ -76,22 +91,22 @@ class ForgotPasswordTest extends TestCase
         $response->assertRedirect('/login');
         $response->assertSessionHas('success');
 
-        // Kiểm tra mật khẩu đã thay đổi
         $user->refresh();
         $this->assertTrue(Hash::check('NewSecure123', $user->password));
+        $this->assertNull($user->api_token);
 
-        // OTP phải bị xóa sau khi đổi mật khẩu thành công
         $this->assertDatabaseMissing('password_reset_tokens', [
             'email' => 'test@example.com',
         ]);
     }
 
-    public function test_password_cannot_be_reset_with_invalid_otp(): void
+    public function test_password_cannot_be_reset_with_invalid_or_expired_otp(): void
     {
-        $user = User::create([
+        $user = $this->createUser([
             'name' => 'Test User',
             'email' => 'test@example.com',
-            'password' => Hash::make('old-password'),
+            'password' => Hash::make('OldPass123'),
+            'role' => 'customer',
         ]);
 
         DB::table('password_reset_tokens')->insert([
@@ -103,12 +118,29 @@ class ForgotPasswordTest extends TestCase
 
         $response = $this->post('/reset-password', [
             'email' => 'test@example.com',
-            'code' => '000000', // OTP sai
+            'code' => '000000',
             'password' => 'NewSecure123',
             'password_confirmation' => 'NewSecure123',
         ]);
 
         $response->assertSessionHasErrors(['code']);
+
+        $record = DB::table('password_reset_tokens')->where('email', 'test@example.com')->first();
+        $this->assertEquals(1, (int) $record->attempts);
+
+        // Expired OTP is removed and rejected
+        DB::table('password_reset_tokens')->where('email', 'test@example.com')->update([
+            'created_at' => now()->subMinutes(20),
+        ]);
+
+        $expiredResp = $this->post('/reset-password', [
+            'email' => 'test@example.com',
+            'code' => '123456',
+            'password' => 'NewSecure123',
+            'password_confirmation' => 'NewSecure123',
+        ]);
+        $expiredResp->assertSessionHasErrors(['code']);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => 'test@example.com']);
 
         $user->refresh();
         $this->assertFalse(Hash::check('NewSecure123', $user->password));

@@ -5,7 +5,7 @@
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
-            <p class="text-uppercase text-muted small mb-1">Admin / Products</p>
+            <p class="text-uppercase text-muted small mb-1">Quản trị / Sản phẩm</p>
             <h1 class="h3 mb-0">Chỉnh sửa Sản phẩm</h1>
         </div>
         <a href="{{ route('admin.products.index') }}" class="btn btn-secondary">
@@ -15,7 +15,7 @@
 
     <div class="card border-0 shadow-sm">
         <div class="card-body">
-            <form id="productForm" method="POST" data-admin-product-form data-api-url="{{ route('admin.products.api.update', $product->id, false) }}" data-api-method="PATCH">
+            <form id="productForm" action="{{ route('admin.products.update', $product->id) }}" method="POST" enctype="multipart/form-data" data-admin-product-form data-api-url="{{ route('admin.products.api.update', $product->id, false) }}" data-api-method="PATCH" data-redirect-url="{{ route('admin.products.index') }}">
                 @csrf
                 @method('PATCH')
 
@@ -26,20 +26,20 @@
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label for="name" class="form-label">Tên Sản phẩm <span class="text-danger">*</span></label>
-                            <input type="text" id="name" name="name" class="form-control " 
-                                   value="{{ $product->name }}" required>
+                            <input type="text" id="name" name="name" class="form-control @error('name') is-invalid @enderror"
+                                   value="{{ old('name', $product->name) }}" required>
                             @error('name')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="sku" class="form-label">SKU <span class="text-danger">*</span></label>
-                            <input type="text" id="sku" name="sku" class="form-control @error('sku') is-invalid @enderror" 
-                                   value="{{ $product->sku }}" required>
+                            <input type="text" id="sku" name="sku" class="form-control @error('sku') is-invalid @enderror"
+                                   value="{{ old('sku', $product->sku) }}" required>
                             @error('sku')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="slug" class="form-label">Slug (URL thân thiện)</label>
-                            <input type="text" id="slug" name="slug" class="form-control @error('slug') is-invalid @enderror" 
-                                   value="{{ $product->slug }}" placeholder="Để trống tự động tạo từ tên">
+                            <input type="text" id="slug" name="slug" class="form-control @error('slug') is-invalid @enderror"
+                                   value="{{ old('slug', $product->slug) }}" placeholder="Để trống tự động tạo từ tên">
                             @error('slug')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                     </div>
@@ -47,15 +47,15 @@
                     <div class="row g-3">
                     <div class="col-md-6 mb-3">
                         <label for="summary" class="form-label">Mô tả ngắn</label>
-                        <textarea id="summary" name="summary" class="form-control @error('summary') is-invalid @enderror" 
-                                  rows="2" placeholder="Mô tả ngắn về sản phẩm">{{ $product->summary }}</textarea>
+                        <textarea id="summary" name="summary" class="form-control @error('summary') is-invalid @enderror"
+                                  rows="2" placeholder="Mô tả ngắn về sản phẩm">{{ old('summary', $product->summary) }}</textarea>
                         @error('summary')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="col-md-6 mb-3">
                         <label for="description" class="form-label">Mô tả chi tiết</label>
-                        <textarea id="description" name="description" class="form-control @error('description') is-invalid @enderror" 
-                                  rows="2" placeholder="Mô tả chi tiết sản phẩm">{{ $product->description }}</textarea>
+                        <textarea id="description" name="description" class="form-control @error('description') is-invalid @enderror"
+                                  rows="2" placeholder="Mô tả chi tiết sản phẩm">{{ old('description', $product->description) }}</textarea>
                         @error('description')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
                     </div>
@@ -63,25 +63,25 @@
 
                 <!-- Giá & Kho -->
                 <div class="mb-4 product-edit-section--pricing">
-                    <h5 class="border-bottom pb-2 mb-3"> Giá & Kho hàng</h5>
-                    
+                    <h5 class="border-bottom pb-2 mb-3">Giá & Kho hàng</h5>
+
                     <div class="row">
                         <div class="col-md-4 mb-3">
                             <label for="price" class="form-label">Giá gốc (đ) <span class="text-danger">*</span></label>
-                            <input type="number" id="price" name="price" class="form-control @error('price') is-invalid @enderror" 
-                                   value="{{ $product->price }}" step="0.01" min="0" required>
+                            <input type="number" id="price" name="price" class="form-control @error('price') is-invalid @enderror"
+                                   value="{{ old('price', $product->price) }}" step="0.01" min="0" required>
                             @error('price')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="sale_price" class="form-label">Giá khuyến mãi (đ)</label>
-                            <input type="number" id="sale_price" name="sale_price" class="form-control @error('sale_price') is-invalid @enderror" 
-                                   value="{{ $product->sale_price }}" step="0.01" min="0">
+                            <input type="number" id="sale_price" name="sale_price" class="form-control @error('sale_price') is-invalid @enderror"
+                                   value="{{ old('sale_price', $product->sale_price) }}" step="0.01" min="0">
                             @error('sale_price')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                         <div class="col-md-4 mb-3">
                             <label for="stock" class="form-label">Số lượng tồn kho <span class="text-danger">*</span></label>
-                            <input type="number" id="stock" name="stock" class="form-control @error('stock') is-invalid @enderror" 
-                                   value="{{ $product->stock }}" min="0" required>
+                            <input type="number" id="stock" name="stock" class="form-control @error('stock') is-invalid @enderror"
+                                   value="{{ old('stock', $product->stock) }}" min="0" required>
                             @error('stock')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
                     </div>
@@ -144,7 +144,7 @@
                             <select id="category_id" name="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
                                 <option value="">-- Chọn danh mục --</option>
                                 @foreach($categories as $category)
-                                    <option value="{{ $category->id }}" {{ $product->category_id == $category->id ? 'selected' : '' }}>
+                                    <option value="{{ $category->id }}" {{ old('category_id', $product->category_id) == $category->id ? 'selected' : '' }}>
                                         {{ $category->name }}
                                     </option>
                                 @endforeach
@@ -156,7 +156,7 @@
                             <select id="brand_id" name="brand_id" class="form-select @error('brand_id') is-invalid @enderror">
                                 <option value="">-- Chọn thương hiệu --</option>
                                 @foreach($brands as $brand)
-                                    <option value="{{ $brand->id }}" {{ $product->brand_id == $brand->id ? 'selected' : '' }}>
+                                    <option value="{{ $brand->id }}" {{ old('brand_id', $product->brand_id) == $brand->id ? 'selected' : '' }}>
                                         {{ $brand->name }}
                                     </option>
                                 @endforeach
@@ -220,23 +220,23 @@
 
                 <!-- Trạng thái -->
                 <div class="mb-4 product-edit-section--status">
-                    <h5 class="border-bottom pb-2 mb-3"> Trạng thái</h5>
-                    
+                    <h5 class="border-bottom pb-2 mb-3">Trạng thái</h5>
+
                     <div class="form-check form-switch">
                         <input type="hidden" name="is_active" value="0">
-                        <input type="checkbox" id="is_active" name="is_active" class="form-check-input" 
-                               value="1" {{ $product->is_active ? 'checked' : '' }}>
+                        <input type="checkbox" id="is_active" name="is_active" class="form-check-input"
+                               value="1" {{ old('is_active', $product->is_active) ? 'checked' : '' }}>
                         <label for="is_active" class="form-check-label">
-                             Bán (Hiển thị & cho phép mua)
+                            Bán (Hiển thị &amp; cho phép mua)
                         </label>
                     </div>
 
                     <div class="form-check form-switch mt-2">
                         <input type="hidden" name="is_featured" value="0">
-                        <input type="checkbox" id="is_featured" name="is_featured" class="form-check-input" 
-                               value="1" {{ $product->is_featured ? 'checked' : '' }}>
+                        <input type="checkbox" id="is_featured" name="is_featured" class="form-check-input"
+                               value="1" {{ old('is_featured', $product->is_featured) ? 'checked' : '' }}>
                         <label for="is_featured" class="form-check-label">
-                             Nổi bật (Hiển thị trên trang chủ)
+                            Nổi bật (Hiển thị trên trang chủ)
                         </label>
                     </div>
                 </div>
@@ -246,9 +246,9 @@
                     <button type="submit" class="btn btn-primary btn-lg">
                         Cập nhật sản phẩm
                     </button>
-                    <button type="button" class="btn btn-secondary btn-lg" data-bs-dismiss="modal">
+                    <a href="{{ route('admin.products.index') }}" class="btn btn-secondary btn-lg" onclick="if (this.closest('#adminPageModal')) { event.preventDefault(); bootstrap.Modal.getOrCreateInstance(this.closest('#adminPageModal')).hide(); }">
                         Đóng
-                    </button>
+                    </a>
                 </div>
             </form>
         </div>

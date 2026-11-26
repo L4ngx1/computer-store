@@ -12,9 +12,7 @@
                 <p class="text-secondary mb-4">Vui lòng kiểm tra email của bạn để lấy mã xác nhận OTP gồm 6 chữ số và nhập thông tin dưới đây.</p>
 
                 @if (session('success'))
-                    <div class="alert alert-success">
-                        {{ session('success') }}
-                    </div>
+                    <div class="alert alert-success">{{ session('success') }}</div>
                 @endif
 
                 @if ($errors->any())
@@ -30,9 +28,10 @@
                 <form method="POST" action="{{ route('password.update') }}">
                     @csrf
 
+                    @php $resolvedEmail = old('email', $email); @endphp
                     <div class="mb-3">
                         <label for="email" class="form-label fw-semibold">Email tài khoản</label>
-                        <input type="email" name="email" id="email" value="{{ old('email', $email) }}" class="form-control form-control-lg" required readonly>
+                        <input type="email" name="email" id="email" value="{{ $resolvedEmail }}" class="form-control form-control-lg" required {{ filled($resolvedEmail) ? 'readonly' : '' }}>
                     </div>
 
                     <div class="mb-3">
@@ -41,13 +40,24 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="password" class="form-label fw-semibold">Mật khẩu mới (tối thiểu 8 ký tự)</label>
-                        <input type="password" name="password" id="password" class="form-control form-control-lg" required>
+                        <label for="password" class="form-label fw-semibold">Mật khẩu mới</label>
+                        <div class="input-group">
+                            <input type="password" name="password" id="password" class="form-control form-control-lg" autocomplete="new-password" minlength="8" required>
+                            <button type="button" class="btn btn-outline-secondary" data-password-toggle="password" aria-label="Hiện mật khẩu mới" aria-pressed="false">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="form-text">Tối thiểu 8 ký tự, gồm cả chữ cái và chữ số.</div>
                     </div>
 
                     <div class="mb-4">
                         <label for="password_confirmation" class="form-label fw-semibold">Xác nhận mật khẩu mới</label>
-                        <input type="password" name="password_confirmation" id="password_confirmation" class="form-control form-control-lg" required>
+                        <div class="input-group">
+                            <input type="password" name="password_confirmation" id="password_confirmation" class="form-control form-control-lg" autocomplete="new-password" minlength="8" required>
+                            <button type="button" class="btn btn-outline-secondary" data-password-toggle="password_confirmation" aria-label="Hiện xác nhận mật khẩu" aria-pressed="false">
+                                <i class="bi bi-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">

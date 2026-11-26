@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\ProductReview;
+use App\Support\SearchHelper;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -29,15 +33,16 @@ class ReviewController extends Controller
             $query->where('product_id', (int) $request->input('product_id'));
         }
 
-        if ($request->filled('q')) {
-            $q = $request->input('q');
-            $query->where(function ($builder) use ($q) {
-                $builder->where('comment', 'like', "%{$q}%")
+        $q = SearchHelper::stringParam($request, 'q');
+        if ($q !== '') {
+            $like = '%' . SearchHelper::escapeLike($q) . '%';
+            $query->where(function ($builder) use ($like) {
+                $builder->where('comment', 'like', $like)
                     ->orWhereHas('user', fn ($user) => $user
-                        ->where('name', 'like', "%{$q}%")
-                        ->orWhere('email', 'like', "%{$q}%"))
+                        ->where('name', 'like', $like)
+                        ->orWhere('email', 'like', $like))
                     ->orWhereHas('product', fn ($product) => $product
-                        ->where('name', 'like', "%{$q}%"));
+                        ->where('name', 'like', $like));
             });
         }
 
@@ -46,32 +51,60 @@ class ReviewController extends Controller
         return view('admin.reviews.index', compact('reviews'));
     }
 
-    /**
-     * Duyệt một đánh giá.
-     */
-    public function approve(ProductReview $review): RedirectResponse
+    public function approve(Request $request, ProductReview $review): RedirectResponse
     {
         $review->update(['is_approved' => true]);
+
+        if (Auth::id()) {
+            AuditLog::create([
+                'user_id' => $review->user_id,
+                'actor_id' => Auth::id(),
+                'action' => 'review.approved',
+                'description' => Str::limit("Duyệt đánh giá #{$review->id}", 250),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['review_id' => $review->id, 'product_id' => $review->product_id],
+            ]);
+        }
 
         return back()->with('success', 'Đã duyệt đánh giá.');
     }
 
-    /**
-     * Từ chối (gỡ khỏi công khai nhưng giữ bản ghi).
-     */
-    public function reject(ProductReview $review): RedirectResponse
+    public function reject(Request $request, ProductReview $review): RedirectResponse
     {
         $review->update(['is_approved' => false]);
+
+        if (Auth::id()) {
+            AuditLog::create([
+                'user_id' => $review->user_id,
+                'actor_id' => Auth::id(),
+                'action' => 'review.rejected',
+                'description' => Str::limit("Ẩn đánh giá #{$review->id}", 250),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['review_id' => $review->id, 'product_id' => $review->product_id],
+            ]);
+        }
 
         return back()->with('success', 'Đã chuyển đánh giá sang trạng thái chờ duyệt.');
     }
 
-    /**
-     * Xóa đánh giá không phù hợp.
-     */
-    public function destroy(ProductReview $review): RedirectResponse
+    public function destroy(Request $request, ProductReview $review): RedirectResponse
     {
+        $meta = ['review_id' => $review->id, 'product_id' => $review->product_id, 'user_id' => $review->user_id];
         $review->delete();
+
+        if (Auth::id()) {
+            AuditLog::create([
+                'user_id' => $meta['user_id'],
+                'actor_id' => Auth::id(),
+                'action' => 'review.deleted',
+                'description' => Str::limit("Xóa đánh giá #{$meta['review_id']}", 250),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => $meta,
+            ]);
+        }
 
         return back()->with('success', 'Đã xóa đánh giá.');
     }

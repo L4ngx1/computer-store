@@ -12,23 +12,15 @@ use Illuminate\View\View;
 
 class ForgotPasswordController extends Controller
 {
-    private const OTP_TTL_MINUTES = 15;
-
     public function __construct(private PasswordResetService $resetService)
     {
     }
 
-    /**
-     * Hiển thị form yêu cầu đặt lại mật khẩu.
-     */
     public function showLinkRequestForm(): View
     {
         return view('auth.forgot-password');
     }
 
-    /**
-     * Gửi mã OTP đến email (qua Brevo).
-     */
     public function sendResetCodeEmail(Request $request): RedirectResponse
     {
         $request->validate([
@@ -38,7 +30,6 @@ class ForgotPasswordController extends Controller
             'email.email' => 'Định dạng email không hợp lệ.',
         ]);
 
-        // Chống spam: giới hạn 5 yêu cầu mỗi phút theo IP
         $throttleKey = 'password-email:' . $request->ip();
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
@@ -47,28 +38,24 @@ class ForgotPasswordController extends Controller
         }
         RateLimiter::hit($throttleKey, 60);
 
-        $result = $this->resetService->sendOtp($request->input('email'));
+        $email = strtolower(trim((string) $request->input('email')));
+        $result = $this->resetService->sendOtp($email);
 
         if (! $result['ok']) {
             return back()->with('error', $result['message'])->onlyInput('email');
         }
 
-        return redirect()->route('password.reset', ['email' => $request->input('email')])
+        return redirect()->route('password.reset', ['email' => $email])
             ->with('success', $result['message']);
     }
 
-    /**
-     * Hiển thị form nhập OTP và mật khẩu mới.
-     */
     public function showResetForm(Request $request): View
     {
         $email = $request->query('email');
+
         return view('auth.reset-password', compact('email'));
     }
 
-    /**
-     * Xác nhận OTP và đặt lại mật khẩu.
-     */
     public function reset(Request $request): RedirectResponse
     {
         $request->validate([
@@ -88,9 +75,9 @@ class ForgotPasswordController extends Controller
         ]);
 
         $result = $this->resetService->resetPassword(
-            $request->input('email'),
-            $request->input('code'),
-            $request->input('password')
+            (string) $request->input('email'),
+            (string) $request->input('code'),
+            (string) $request->input('password')
         );
 
         if (! $result['ok']) {

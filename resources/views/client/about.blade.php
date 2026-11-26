@@ -3,218 +3,82 @@
 @section('title', 'Về Chúng Tôi')
 
 @section('content')
+    <div class="small text-secondary mb-4">Trang chủ › Về chúng tôi</div>
 
-    <!-- Banner -->
-    <section class="py-5 bg-light">
-        <div class="container text-center">
-            <h1 class="fw-bold display-5">Về Chúng Tôi</h1>
-            <p class="text-muted mt-3">
-                Chuyên cung cấp linh kiện máy tính, laptop và thiết bị công nghệ chính hãng.
+    <section class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4 p-md-5 text-center">
+            <h1 class="fw-bold display-6 mb-3">Về Computer Store</h1>
+            <p class="text-secondary lead mb-0 mx-auto" style="max-width: 680px;">
+                Hệ thống phân phối PC, Laptop, màn hình và linh kiện máy tính chính hãng — chú trọng chất lượng phần cứng, minh bạch cấu hình và hậu mãi lâu dài.
             </p>
         </div>
     </section>
 
-    <!-- Section 1 -->
-    <section class="py-5 bg-dark text-white">
-        <div class="container">
-            <div class="row align-items-center">
-
-                <div class="col-lg-6">
-                    <h2 class="fw-bold mb-4">
-                        Một Doanh Nghiệp Không Ngừng Phát Triển
-                    </h2>
-
-                    <p class="lead">
-                        Chúng tôi bắt đầu từ một cửa hàng nhỏ chuyên cung cấp linh kiện máy tính.
-                        Sau nhiều năm phát triển, chúng tôi đã trở thành địa chỉ đáng tin cậy
-                        của hàng nghìn khách hàng trên toàn quốc.
-                    </p>
-
-                    <p>
-                        Mục tiêu của chúng tôi là mang đến những sản phẩm công nghệ chất lượng cao,
-                        giá cả hợp lý cùng dịch vụ chăm sóc khách hàng chuyên nghiệp.
-                    </p>
+    <div class="row g-4 mb-4">
+        <div class="col-md-6">
+            <article class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+                    <div>
+                        <span class="badge text-bg-primary bg-opacity-10 text-primary mb-2">Hành trình phát triển</span>
+                        <h2 class="h4 fw-bold mb-2">Cửa hàng công nghệ đáng tin cậy</h2>
+                        <p class="text-secondary mb-0">
+                            Từ một cửa hàng chuyên linh kiện PC, Computer Store đã phát triển thành điểm đến cho khách hàng cá nhân, game thủ và doanh nghiệp trên toàn quốc.
+                        </p>
+                    </div>
+                    <img src="/storage/images/about/about1.jpg" width="320" height="200" style="width: 100%; height: 200px; object-fit: cover;" class="rounded-3" alt="Giới thiệu Computer Store" loading="lazy">
                 </div>
-
-                <div class="col-lg-6 text-center">
-                    <img src="{{ asset('storage/images/about/about1.jpg') }}" style="width: 300px; height: 300px; object-fit: cover;" class="img-fluid rounded shadow"
-                        alt="Giới thiệu">
+            </article>
+        </div>
+        <div class="col-md-6">
+            <article class="card border-0 shadow-sm rounded-4 h-100">
+                <div class="card-body p-4 d-flex flex-column justify-content-between gap-3">
+                    <div>
+                        <span class="badge text-bg-primary bg-opacity-10 text-primary mb-2">100% Chính hãng</span>
+                        <h2 class="h4 fw-bold mb-2">Đối tác từ các thương hiệu hàng đầu</h2>
+                        <p class="text-secondary mb-0">
+                            Phân phối trực tiếp từ ASUS, MSI, Gigabyte, Dell, HP, Lenovo, Apple, AMD, Intel cùng quy trình kiểm tra kỹ thuật nghiêm ngặt trước khi giao hàng.
+                        </p>
+                    </div>
+                    <img src="/storage/images/about/about2.jpg" width="320" height="200" style="width: 100%; height: 200px; object-fit: cover;" class="rounded-3" alt="Cửa hàng công nghệ" loading="lazy">
                 </div>
+            </article>
+        </div>
+    </div>
 
+    <div class="row g-3 mb-4 text-center">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <div class="h2 fw-bold text-primary mb-1 tabular-nums">10.000+</div>
+                <div class="small text-secondary">Khách hàng tin dùng</div>
             </div>
         </div>
-    </section>
-
-    <!-- Section 2 -->
-    <section class="py-5 bg-white">
-        <div class="container">
-            <div class="row align-items-center">
-
-                <div class="col-lg-6 text-center">
-                    <img src="{{ asset('storage/images/about/about2.jpg') }}" style="width: 300px; height: 300px; object-fit: cover;" class="img-fluid rounded" alt="Shop">
-                </div>
-
-                <div class="col-lg-6">
-                    <h2 class="fw-bold mb-4">
-                        Cửa Hàng Công Nghệ Hàng Đầu
-                    </h2>
-
-                    <p class="lead">
-                        Chúng tôi cung cấp đầy đủ linh kiện PC, laptop, màn hình,
-                        thiết bị gaming và phụ kiện công nghệ.
-                    </p>
-
-                    <p>
-                        Tất cả sản phẩm đều được nhập khẩu chính hãng từ những thương hiệu
-                        nổi tiếng như ASUS, MSI, Gigabyte, Dell, HP, Lenovo...
-                    </p>
-                </div>
-
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <div class="h2 fw-bold text-primary mb-1 tabular-nums">5.000+</div>
+                <div class="small text-secondary">Sản phẩm sẵn kho</div>
             </div>
         </div>
-    </section>
-
-    <!-- Section 3 -->
-    <section class="py-5 bg-dark text-white">
-        <div class="container">
-            <div class="row align-items-center">
-
-                <div class="col-lg-6">
-                    <h2 class="fw-bold mb-4">
-                        Bạn Luôn Được Đảm Bảo An Toàn
-                    </h2>
-
-                    <p class="lead">
-                        Sự hài lòng của khách hàng là ưu tiên hàng đầu của chúng tôi.
-                    </p>
-
-                    <p>
-                        Đội ngũ kỹ thuật viên giàu kinh nghiệm luôn kiểm tra sản phẩm kỹ lưỡng
-                        trước khi giao tới khách hàng, đảm bảo chất lượng và độ ổn định cao nhất.
-                    </p>
-                </div>
-
-                <div class="col-lg-6 text-center">
-                    <img src="{{ asset('storage/images/about/about3.png') }}" style="width: 300px; height: 300px; object-fit: cover;" class="img-fluid rounded shadow"
-                        alt="An toàn">
-                </div>
-
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <div class="h2 fw-bold text-primary mb-1 tabular-nums">100+</div>
+                <div class="small text-secondary">Thương hiệu đối tác</div>
             </div>
         </div>
-    </section>
-
-    <!-- Section 4 -->
-    <section class="py-5 bg-white">
-        <div class="container">
-            <div class="row align-items-center">
-
-                <div class="col-lg-6 text-center">
-                    <img src="{{ asset('storage/images/about/about4.png') }}" style="width: 300px; height: 300px; object-fit: cover;" class="img-fluid rounded" alt="Chất lượng">
-                </div>
-
-                <div class="col-lg-6">
-                    <h2 class="fw-bold mb-4">
-                        Chất Lượng Sản Phẩm Cao Nhất
-                    </h2>
-
-                    <p class="lead">
-                        Chúng tôi cam kết chỉ phân phối sản phẩm chính hãng 100%.
-                    </p>
-
-                    <p>
-                        Mỗi sản phẩm đều trải qua quy trình kiểm tra nghiêm ngặt,
-                        đảm bảo hiệu năng, độ bền và sự ổn định khi sử dụng.
-                    </p>
-                </div>
-
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+                <div class="h2 fw-bold text-primary mb-1 tabular-nums">8:00 – 22:00</div>
+                <div class="small text-secondary">Hỗ trợ mỗi ngày</div>
             </div>
         </div>
-    </section>
+    </div>
 
-    <!-- Section 5 -->
-    <section class="py-5 bg-dark text-white">
-        <div class="container">
-            <div class="row align-items-center">
-
-                <div class="col-lg-6">
-                    <h2 class="fw-bold mb-4">
-                        Giao Hàng Toàn Quốc
-                    </h2>
-
-                    <p class="lead">
-                        Dù bạn ở bất cứ đâu, chúng tôi đều có thể giao hàng tận nơi.
-                    </p>
-
-                    <p>
-                        Hệ thống vận chuyển chuyên nghiệp giúp đơn hàng đến tay khách hàng
-                        nhanh chóng, an toàn và đúng thời gian cam kết.
-                    </p>
-                </div>
-
-                <div class="col-lg-6 text-center">
-                    <img src="{{ asset('storage/images/about/about5.svg') }}" style="width: 300px; height: 300px; object-fit: cover;" class="img-fluid rounded shadow"
-                        alt="Giao hàng">
-                </div>
-
-            </div>
+    <section class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4 p-md-5 text-center">
+            <i class="bi bi-quote fs-1 text-primary opacity-50 mb-2 d-block" aria-hidden="true"></i>
+            <p class="lead mb-3 mx-auto" style="max-width: 720px;">
+                "Sản phẩm chất lượng, giao hàng nhanh và đội ngũ kỹ thuật hỗ trợ rất tận tâm. Tôi hoàn toàn hài lòng khi mua sắm tại Computer Store."
+            </p>
+            <div class="small fw-semibold text-secondary">Trần Minh Tuấn — Khách hàng thân thiết</div>
         </div>
     </section>
-
-    <!-- Thống kê -->
-    <section class="py-5 bg-primary text-white">
-        <div class="container">
-            <div class="row text-center">
-
-                <div class="col-md-3">
-                    <h2 class="fw-bold">10.000+</h2>
-                    <p>Khách Hàng</p>
-                </div>
-
-                <div class="col-md-3">
-                    <h2 class="fw-bold">5.000+</h2>
-                    <p>Sản Phẩm</p>
-                </div>
-
-                <div class="col-md-3">
-                    <h2 class="fw-bold">100+</h2>
-                    <p>Thương Hiệu</p>
-                </div>
-
-                <div class="col-md-3">
-                    <h2 class="fw-bold">24/7</h2>
-                    <p>Hỗ Trợ</p>
-                </div>
-
-            </div>
-        </div>
-    </section>
-
-    <!-- Khách hàng nói gì -->
-    <section class="py-5 bg-light">
-        <div class="container">
-
-            <div class="text-center mb-5">
-                <h2 class="fw-bold">Khách Hàng Nói Gì?</h2>
-            </div>
-
-            <div class="card border-0 shadow">
-                <div class="card-body p-5 text-center">
-
-                    <i class="fas fa-quote-left fa-3x text-primary mb-4"></i>
-
-                    <p class="lead">
-                        "Sản phẩm chất lượng, giao hàng nhanh và đội ngũ hỗ trợ rất nhiệt tình.
-                        Tôi sẽ tiếp tục mua sắm tại đây."
-                    </p>
-
-                    <h6 class="fw-bold mt-4">
-                        Nguyễn Văn A
-                    </h6>
-
-                </div>
-            </div>
-
-        </div>
-    </section>
-
 @endsection

@@ -2,15 +2,14 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Http\Controllers\Controller;
 use App\Http\Controllers\Client\CartController;
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
-use App\Models\AuditLog;
-use App\Models\User;
 use Illuminate\View\View;
 
 class ClientAuthController extends Controller
@@ -35,8 +34,9 @@ class ClientAuthController extends Controller
             'password.required' => 'Vui lòng nhập mật khẩu.',
         ]);
 
-        // Chống brute-force: giới hạn 5 lần thử mỗi phút theo cặp email + IP
-        $throttleKey = strtolower($credentials['email']) . '|' . $request->ip();
+        $email = strtolower(trim($credentials['email']));
+        $throttleKey = $email . '|' . $request->ip();
+
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
             throw ValidationException::withMessages([
@@ -44,9 +44,7 @@ class ClientAuthController extends Controller
             ]);
         }
 
-        $user = User::where('email', $credentials['email'])->first();
-
-        if (! $user || ! Auth::validate($credentials)) {
+        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password']], $request->boolean('remember'))) {
             RateLimiter::hit($throttleKey);
 
             return back()->withErrors([
@@ -54,34 +52,35 @@ class ClientAuthController extends Controller
             ])->onlyInput('email');
         }
 
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
         if ($user->is_locked) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
             return back()->withErrors(['email' => 'Tài khoản đã bị khóa.'])->onlyInput('email');
         }
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            RateLimiter::hit($throttleKey);
-
-            return back()->withErrors([
-                'email' => 'Email hoặc mật khẩu không chính xác.',
-            ])->onlyInput('email');
-        }
-
-        $request->session()->regenerate();
-        RateLimiter::clear($throttleKey);
-
-        if (Auth::user()->role === 'admin') {
+        if ($user->role === 'admin') {
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
             return back()->withErrors([
                 'email' => 'Tài khoản quản trị phải đăng nhập tại /admin/login.',
             ])->onlyInput('email');
         }
 
-        $user = Auth::user();
-        $user->update([
+        $request->session()->regenerate();
+        RateLimiter::clear($throttleKey);
+
+        $user->forceFill([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
-        ]);
+        ])->save();
+
         AuditLog::create([
             'user_id' => $user->id,
             'actor_id' => $user->id,
@@ -91,12 +90,14 @@ class ClientAuthController extends Controller
             'user_agent' => $request->userAgent(),
         ]);
 
-        // Hợp nhất giỏ hàng của khách (session) vào tài khoản sau khi đăng nhập
-        CartController::mergeSessionCart(Auth::id());
+        CartController::mergeSessionCart($user->id);
 
-        // Chuyển người dùng chưa xác minh đến trang thông báo xác minh
         if (! $user->hasVerifiedEmail()) {
             return redirect()->route('verification.notice');
+        }
+
+        if ($request->input('redirect') === 'checkout') {
+            return redirect()->route('client.checkout');
         }
 
         return redirect()->intended(route('home'));

@@ -3,27 +3,30 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Product;
-use App\Models\Category;
+use App\Models\AuditLog;
 use App\Models\Brand;
+use App\Models\Category;
+use App\Models\InventoryMovement;
+use App\Models\Product;
+use App\Support\SearchHelper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ProductController extends Controller
 {
-    /**
-     * Display a listing of products
-     */
     public function index(Request $request)
     {
         $query = Product::with(['category', 'brand']);
 
-        if ($request->filled('search')) {
-            $search = $request->input('search');
-            $query->where(function ($query) use ($search) {
-                $query->where('name', 'like', "%{$search}%")
-                    ->orWhere('sku', 'like', "%{$search}%");
+        $search = SearchHelper::stringParam($request, 'search');
+        if ($search !== '') {
+            $like = '%' . SearchHelper::escapeLike($search) . '%';
+            $query->where(function ($query) use ($like) {
+                $query->where('name', 'like', $like)
+                    ->orWhere('sku', 'like', $like);
             });
         }
 
@@ -37,13 +40,9 @@ class ProductController extends Controller
 
         $products = $query->latest()->paginate(15)->withQueryString();
 
-
         return view('admin.products.index', compact('products'));
     }
 
-    /**
-     * Show the form for creating a new product
-     */
     public function create()
     {
         $categories = Category::query()->select(['id', 'name'])->orderBy('name')->get();
@@ -52,19 +51,19 @@ class ProductController extends Controller
         return view('admin.products.create', compact('categories', 'brands'));
     }
 
-    /**
-     * Display the specified product
-     */
     public function show(Product $product)
     {
-        $product->load(['category', 'brand', 'images', 'attributes']);
+        $product->load([
+            'category',
+            'brand',
+            'images',
+            'attributes',
+            'inventoryMovements' => fn ($query) => $query->latest()->take(20),
+        ]);
 
         return view('admin.products.show', compact('product'));
     }
 
-    /**
-     * Show the form for editing the specified product
-     */
     public function edit(Product $product)
     {
         $product->load(['category', 'brand', 'images', 'attributes']);
@@ -74,9 +73,6 @@ class ProductController extends Controller
         return view('admin.products.edit', compact('product', 'categories', 'brands'));
     }
 
-    /**
-     * Store a newly created product in storage
-     */
     public function store(Request $request)
     {
         $validatedData = $request->validate([
@@ -94,24 +90,46 @@ class ProductController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
-        $validatedData['slug'] = $this->uniqueSlug($request->name);
+        $validatedData['slug'] = $this->uniqueSlug($validatedData['name']);
         $validatedData['sku'] = $this->uniqueSku();
+        $validatedData['brand_id'] = ! empty($validatedData['brand_id']) ? (int) $validatedData['brand_id'] : null;
+        $validatedData['stock'] = (int) ($validatedData['stock'] ?? 0);
+        $validatedData['warranty_period'] = $validatedData['warranty_period'] ?? null;
+        $validatedData['is_featured'] = $request->boolean('is_featured');
+        $validatedData['is_active'] = $request->has('is_active') ? $request->boolean('is_active') : true;
 
         if ($request->hasFile('thumbnail')) {
             $validatedData['thumbnail'] = $request->file('thumbnail')->store('products', 'public');
         }
 
-        // Convert empty string to null for nullable foreign keys
-        $validatedData['brand_id'] = $validatedData['brand_id'] ?: null;
+        $product = Product::create($validatedData);
 
-        Product::create($validatedData);
+        if ($product->stock > 0) {
+            InventoryMovement::create([
+                'product_id' => $product->id,
+                'quantity' => $product->stock,
+                'type' => 'initial',
+                'reference_type' => Product::class,
+                'reference_id' => $product->id,
+                'note' => 'Khởi tạo tồn kho sản phẩm mới',
+            ]);
+        }
 
-        return redirect()->route('admin.products.index')->with('success', 'Product created successfully.');
+        if (Auth::id()) {
+            AuditLog::create([
+                'user_id' => null,
+                'actor_id' => Auth::id(),
+                'action' => 'product.created',
+                'description' => Str::limit("Tạo sản phẩm: {$product->name}", 250),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['product_id' => $product->id, 'sku' => $product->sku],
+            ]);
+        }
+
+        return redirect()->route('admin.products.index')->with('success', 'Tạo sản phẩm thành công.');
     }
 
-    /**
-     * Update the specified product in storage
-     */
     public function update(Request $request, Product $product)
     {
         $validatedData = $request->validate([
@@ -120,7 +138,7 @@ class ProductController extends Controller
             'sale_price' => 'nullable|numeric|min:0|lte:price',
             'category_id' => 'required|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
-            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'description' => 'nullable|string',
             'summary' => 'nullable|string|max:500',
             'stock' => 'nullable|integer|min:0',
@@ -129,39 +147,90 @@ class ProductController extends Controller
             'is_active' => 'nullable|boolean',
         ]);
 
-        $validatedData['slug'] = $this->uniqueSlug($request->name, $product->id);
+        $oldThumbnail = $product->getRawOriginal('thumbnail');
+        $oldStock = (int) $product->stock;
 
+        $validatedData['slug'] = $this->uniqueSlug($validatedData['name'], $product->id);
+        $validatedData['brand_id'] = ! empty($validatedData['brand_id']) ? (int) $validatedData['brand_id'] : null;
+        $validatedData['is_featured'] = $request->boolean('is_featured');
+        $validatedData['is_active'] = $request->boolean('is_active');
+        $validatedData['warranty_period'] = array_key_exists('warranty_period', $validatedData)
+            ? $validatedData['warranty_period']
+            : $product->warranty_period;
+        $validatedData['stock'] = array_key_exists('stock', $validatedData) && $validatedData['stock'] !== null
+            ? (int) $validatedData['stock']
+            : $oldStock;
+
+        $newThumbnail = null;
         if ($request->hasFile('thumbnail')) {
-            // Delete old thumbnail if it exists
-            if ($product->thumbnail) {
-                Storage::disk('public')->delete($product->thumbnail);
-            }
-            $validatedData['thumbnail'] = $request->file('thumbnail')->store('products', 'public');
+            $newThumbnail = $request->file('thumbnail')->store('products', 'public');
+            $validatedData['thumbnail'] = $newThumbnail;
         }
-
-        // Convert empty string to null for nullable foreign keys
-        $validatedData['brand_id'] = $validatedData['brand_id'] ?: null;
 
         $product->update($validatedData);
 
-        return redirect()->route('admin.products.index')->with('success', 'Product updated successfully.');
+        if ($newThumbnail && $oldThumbnail && ! filter_var($oldThumbnail, FILTER_VALIDATE_URL)) {
+            Storage::disk('public')->delete($oldThumbnail);
+        }
+
+        $stockDelta = (int) $product->stock - $oldStock;
+        if ($stockDelta !== 0) {
+            InventoryMovement::create([
+                'product_id' => $product->id,
+                'quantity' => $stockDelta,
+                'type' => 'adjustment',
+                'reference_type' => Product::class,
+                'reference_id' => $product->id,
+                'note' => "Cập nhật tồn kho thủ công ({$oldStock} -> {$product->stock})",
+            ]);
+        }
+
+        if (Auth::id()) {
+            AuditLog::create([
+                'user_id' => null,
+                'actor_id' => Auth::id(),
+                'action' => 'product.updated',
+                'description' => Str::limit("Cập nhật sản phẩm: {$product->name}", 250),
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['product_id' => $product->id, 'stock_delta' => $stockDelta],
+            ]);
+        }
+
+        return redirect()->route('admin.products.index')->with('success', 'Cập nhật sản phẩm thành công.');
     }
 
-    /**
-     * Remove the specified product from storage
-     */
     public function destroy(Product $product)
     {
         $thumbnail = $product->getRawOriginal('thumbnail');
-        $imagePaths = $product->images()->pluck('image_path')->all();
-        foreach (array_filter(array_merge([$thumbnail], $imagePaths)) as $path) {
-            Storage::disk('public')->delete($path);
-        }
-        $product->images()->delete();
-        $product->attributes()->delete();
-        $product->delete();
+        $imagePaths = $product->images()->get()->map(fn ($img) => $img->getRawOriginal('image_path'))->all();
+        $productMeta = ['product_id' => $product->id, 'name' => $product->name, 'sku' => $product->sku];
 
-        return redirect()->route('admin.products.index')->with('success', 'Product deleted successfully.');
+        DB::transaction(function () use ($product, $productMeta) {
+            $product->images()->delete();
+            $product->attributes()->delete();
+            $product->delete();
+
+            if (Auth::id()) {
+                AuditLog::create([
+                    'user_id' => null,
+                    'actor_id' => Auth::id(),
+                    'action' => 'product.deleted',
+                    'description' => Str::limit("Xóa sản phẩm: {$productMeta['name']}", 250),
+                    'ip_address' => request()->ip(),
+                    'user_agent' => request()->userAgent(),
+                    'metadata' => $productMeta,
+                ]);
+            }
+        });
+
+        foreach (array_filter(array_merge([$thumbnail], $imagePaths)) as $path) {
+            if (! filter_var($path, FILTER_VALIDATE_URL)) {
+                Storage::disk('public')->delete($path);
+            }
+        }
+
+        return redirect()->route('admin.products.index')->with('success', 'Đã xóa sản phẩm.');
     }
 
     private function uniqueSlug(string $name, ?int $ignoreId = null): string

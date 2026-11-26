@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Facades\Storage;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Model;
 
 class ProductImage extends Model
@@ -22,12 +22,6 @@ class ProductImage extends Model
      */
     public function getImagePathAttribute($value)
     {
-        if ($value) {
-            if (filter_var($value, FILTER_VALIDATE_URL)) {
-                return $value;
-            }
-            return Storage::disk('public')->url($value);
-        }
-        return null;
+        return MediaUrl::resolve($value);
     }
 }

@@ -5,10 +5,29 @@
 @section('content')
 <div class="card admin-filter-card"><div class="card-body">
     <form action="{{ route('admin.products.index') }}" method="GET" class="row g-2 align-items-end">
-        <div class="col-12 col-lg-6"><label class="form-label small fw-semibold">Tìm kiếm</label><input type="search" name="search" class="form-control" placeholder="Tên sản phẩm hoặc SKU..." value="{{ request('search') }}"></div>
-        <div class="col-6 col-lg-2"><label class="form-label small fw-semibold">Trạng thái</label><select name="status" class="form-select"><option value="">Tất cả</option><option value="active" @selected(request('status') === 'active')>Đang bán</option><option value="inactive" @selected(request('status') === 'inactive')>Đã ẩn</option></select></div>
-        <div class="col-6 col-lg-2"><label class="form-label small fw-semibold">Tồn kho</label><select name="stock" class="form-select"><option value="">Tất cả</option><option value="low" @selected(request('stock') === 'low')>Sắp hết (≤ 5)</option></select></div>
-        <div class="col-12 col-lg-2 d-flex gap-2"><button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button><a href="{{ route('admin.products.index') }}" class="btn btn-light border" title="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i></a></div>
+        <div class="col-12 col-lg-6">
+            <label for="filterSearch" class="form-label small fw-semibold">Tìm kiếm</label>
+            <input type="search" id="filterSearch" name="search" class="form-control" placeholder="Tên sản phẩm hoặc SKU..." value="{{ is_string(request('search')) ? request('search') : '' }}">
+        </div>
+        <div class="col-6 col-lg-2">
+            <label for="filterStatus" class="form-label small fw-semibold">Trạng thái</label>
+            <select id="filterStatus" name="status" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="active" @selected(request('status') === 'active')>Đang bán</option>
+                <option value="inactive" @selected(request('status') === 'inactive')>Đã ẩn</option>
+            </select>
+        </div>
+        <div class="col-6 col-lg-2">
+            <label for="filterStock" class="form-label small fw-semibold">Tồn kho</label>
+            <select id="filterStock" name="stock" class="form-select">
+                <option value="">Tất cả</option>
+                <option value="low" @selected(request('stock') === 'low')>Sắp hết (≤ 5)</option>
+            </select>
+        </div>
+        <div class="col-12 col-lg-2 d-flex gap-2">
+            <button class="btn btn-primary flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+            <a href="{{ route('admin.products.index') }}" class="btn btn-light border" title="Xóa bộ lọc" aria-label="Xóa bộ lọc"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
     </form>
 </div></div>
 
@@ -46,24 +65,24 @@
                     <td><code>{{ $product->sku }}</code></td>
                     <td>{{ $product->category?->name ?? '-' }}</td>
                     <td>{{ $product->brand?->name ?? '-' }}</td>
-                    <td>{{ number_format($product->price) }} ₫</td>
+                    <td>{{ number_format((float) $product->price, 0, ',', '.') }} ₫</td>
                     <td>
                         <span class="badge bg-{{ $product->stock > 0 ? 'success' : 'danger' }}">{{ $product->stock }}</span>
                     </td>
                     <td>
                         <span class="badge bg-{{ $product->is_active ? 'success' : 'secondary' }}">
-                            {{ $product->is_active ? 'Bán' : 'Dừng' }}
+                            {{ $product->is_active ? 'Đang bán' : 'Đã ẩn' }}
                         </span>
                     </td>
                     <td class="text-end pe-3">
                         <div class="btn-group btn-group-sm" role="group">
-                            <a data-admin-modal data-modal-title="Chi tiết sản phẩm" href="{{ route('admin.products.show', $product) }}" class="btn btn-outline-info" title="Xem">
+                            <a data-admin-modal data-modal-title="Chi tiết sản phẩm" href="{{ route('admin.products.show', $product) }}" class="btn btn-outline-info" title="Xem" aria-label="Xem sản phẩm {{ $product->name }}">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            <a data-admin-modal data-modal-title="Chỉnh sửa sản phẩm" href="{{ route('admin.products.edit', $product) }}" class="btn btn-outline-warning" title="Sửa">
+                            <a data-admin-modal data-modal-title="Chỉnh sửa sản phẩm" href="{{ route('admin.products.edit', $product) }}" class="btn btn-outline-warning" title="Sửa" aria-label="Sửa sản phẩm {{ $product->name }}">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            <button type="button" class="btn btn-outline-danger delete-btn" data-product-id="{{ $product->id }}" data-product-name="{{ $product->name }}" data-delete-url="{{ route('admin.products.api.destroy', $product) }}" title="Xóa">
+                            <button type="button" class="btn btn-outline-danger delete-btn" data-product-id="{{ $product->id }}" data-product-name="{{ $product->name }}" data-delete-url="{{ route('admin.products.api.destroy', $product) }}" title="Xóa" aria-label="Xóa sản phẩm {{ $product->name }}">
                                 <i class="bi bi-trash"></i>
                             </button>
                         </div>
@@ -85,15 +104,15 @@
 </div>
 @endif
 
-<div class="modal fade" id="deleteModal" tabindex="-1">
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
                     <div class="small text-uppercase text-muted fw-semibold mb-1">Quản lý sản phẩm</div>
-                    <h5 class="modal-title">Xoá sản phẩm</h5>
+                    <h5 class="modal-title" id="deleteModalTitle">Xoá sản phẩm</h5>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
             </div>
             <div class="modal-body">
                 <div>
@@ -119,14 +138,19 @@
         btn.addEventListener('click', () => {
             deleteProductId = btn.getAttribute('data-product-id');
             document.getElementById('deleteProductName').textContent = btn.getAttribute('data-product-name') || 'Sản phẩm';
-            const modal = new bootstrap.Modal(document.getElementById('deleteModal'));
+            const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteModal'));
             modal.show();
         });
     });
 
-    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    confirmDeleteBtn?.addEventListener('click', async () => {
+        if (confirmDeleteBtn.disabled) return;
         const deleteBtn = document.querySelector(`.delete-btn[data-product-id="${deleteProductId}"]`);
         const url = deleteBtn ? deleteBtn.getAttribute('data-delete-url') : '';
+        if (!url) return;
+
+        confirmDeleteBtn.disabled = true;
         try {
             const response = await fetch(url, {
                 method: 'DELETE',
@@ -143,13 +167,15 @@
                     type: 'success'
                 }));
                 window.location.reload();
-            } else {
-                const data = await response.json().catch(() => ({}));
-                window.adminNotify(data.message || 'Lỗi khi xóa sản phẩm.', 'error');
+                return;
             }
+            const data = await response.json().catch(() => ({}));
+            window.adminNotify(data.message || 'Lỗi khi xóa sản phẩm.', 'error');
         } catch (error) {
             console.error('Error:', error);
             window.adminNotify('Lỗi khi xóa sản phẩm.', 'error');
+        } finally {
+            confirmDeleteBtn.disabled = false;
         }
     });
 </script>

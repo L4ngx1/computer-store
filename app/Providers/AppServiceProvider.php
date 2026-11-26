@@ -2,15 +2,16 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Pagination\Paginator;
 use App\Models\CartItem;
+use App\Models\ContactMessage;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -33,30 +34,39 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
-        // Cấu hình sử dụng giao diện Bootstrap 5 cho hệ thống phân trang (Kéo từ main về)
         Paginator::useBootstrapFive();
 
-        // Chia sẻ số lượng sản phẩm trong giỏ hàng cho mọi view (badge giỏ hàng)
         View::composer('layouts.site', function ($view) {
             if (Auth::check()) {
-                $cartCount = CartItem::where('user_id', Auth::id())->sum('quantity');
+                $cartCount = CartItem::query()
+                    ->where('user_id', Auth::id())
+                    ->whereHas('product', fn ($q) => $q->where('is_active', true))
+                    ->sum('quantity');
+                $wishlistedIds = Auth::user()->wishlist()->pluck('product_id')->map(fn ($id) => (int) $id)->toArray();
             } else {
                 $cartCount = array_sum(session('cart', []));
+                $wishlistedIds = [];
             }
+
+            $compareIds = array_values(array_unique(array_map('intval', (array) session('compare_ids', []))));
 
             $view->with('cartCount', (int) $cartCount);
+            $view->with('wishlistedIds', $wishlistedIds);
+            $view->with('compareIds', $compareIds);
+            $view->with('compareCount', count($compareIds));
         });
 
-        // Tự động kiểm tra và tạo các thư mục lưu trữ hình ảnh sản phẩm nếu chưa tồn tại
-        $storagePaths = [
-            storage_path('app/public/products/thumbnails'),
-            storage_path('app/public/products/images'),
-        ];
-
-        foreach ($storagePaths as $path) {
-            if (!File::exists($path)) {
-                File::makeDirectory($path, 0755, true);
+        View::composer('admin.master', function ($view) {
+            $unreadContactsCount = 0;
+            try {
+                if (Schema::hasTable('contact_messages') && Schema::hasColumn('contact_messages', 'status')) {
+                    $unreadContactsCount = ContactMessage::query()->where('status', 'new')->count();
+                }
+            } catch (\Throwable $e) {
+                $unreadContactsCount = 0;
             }
-        }
+
+            $view->with('unreadContactsCount', $unreadContactsCount);
+        });
     }
 }

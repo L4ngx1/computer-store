@@ -7,6 +7,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -26,11 +27,6 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'phone',
         'address',
-        'role',
-        'api_token',
-        'is_locked',
-        'locked_at',
-        'locked_reason',
     ];
 
     protected $hidden = [
@@ -46,8 +42,37 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'last_login_at' => 'datetime',
             'locked_at' => 'datetime',
+            'api_token_expires_at' => 'datetime',
             'is_locked' => 'boolean',
         ];
+    }
+
+    public static function hashApiToken(string $plainToken): string
+    {
+        return hash('sha256', $plainToken);
+    }
+
+    public function issueApiToken(int $ttlDays = 30): string
+    {
+        do {
+            $plainToken = Str::random(80);
+            $hashed = self::hashApiToken($plainToken);
+        } while (self::query()->where('api_token', $hashed)->exists());
+
+        $this->forceFill([
+            'api_token' => $hashed,
+            'api_token_expires_at' => now()->addDays($ttlDays),
+        ])->save();
+
+        return $plainToken;
+    }
+
+    public function revokeApiToken(): void
+    {
+        $this->forceFill([
+            'api_token' => null,
+            'api_token_expires_at' => null,
+        ])->save();
     }
 
     public function orders()

@@ -18,35 +18,34 @@
         <div class="col-12 col-md-6">
             <div class="card border-0 rounded-4 overflow-hidden shadow-sm bg-white mb-3">
                 <div class="card-body p-0 text-center position-relative">
-                    @if($product->sale_price)
-                        <span class="position-absolute top-0 start-0 badge bg-danger m-3 px-3 py-2 rounded-pill shadow-sm fs-6 z-1">
-                            Sale {{ round(((($product->price - $product->sale_price) / $product->price) * 100)) }}%
+                    @if($product->sale_price && $product->price > 0 && $product->sale_price < $product->price)
+                        <span class="position-absolute top-0 start-0 badge bg-danger m-3 px-3 py-2 rounded-pill shadow-sm fs-6 z-1 tabular-nums">
+                            Giảm {{ round((($product->price - $product->sale_price) / $product->price) * 100) }}%
                         </span>
                     @endif
-                    @if($product->thumbnail)
-                        <img src="{{ $product->thumbnail }}" alt="{{ $product->name }}" class="main-product-image" id="mainProductImage">
-                    @else
-                        <div class="main-product-image-placeholder">
-                            <i class="bi bi-image text-muted"></i>
-                        </div>
-                    @endif
+                    <button type="button" class="btn border-0 p-0 w-100 bg-transparent position-relative" id="openProductLightboxBtn" aria-label="Phóng to ảnh sản phẩm">
+                        <img src="{{ $product->thumbnail ?: '/images/placeholder-product.svg' }}" alt="{{ $product->name }}" class="main-product-image" id="mainProductImage" width="520" height="450">
+                        <span class="badge text-bg-dark bg-opacity-50 position-absolute bottom-0 end-0 m-3 rounded-pill px-3 py-2 small">
+                            <i class="bi bi-arrows-fullscreen me-1" aria-hidden="true"></i>Phóng to
+                        </span>
+                    </button>
                 </div>
             </div>
 
             @if($product->images->count() > 0 || $product->thumbnail)
                 <div class="row g-2" id="thumbnail-gallery">
                     @if($product->thumbnail)
-                    <div class="col-auto">
-                        <div class="product-thumbnail-item active" onclick="changeImage('{{ $product->thumbnail }}', this)">
-                            <img src="{{ $product->thumbnail }}" alt="Thumbnail">
+                        <div class="col-auto">
+                            <button type="button" class="product-thumbnail-item active p-0 bg-white" data-product-thumb data-image-src="{{ $product->thumbnail }}" aria-label="Xem ảnh chính">
+                                <img src="{{ $product->thumbnail }}" alt="{{ $product->name }}">
+                            </button>
                         </div>
-                    </div>
                     @endif
                     @foreach($product->images as $img)
                         <div class="col-auto">
-                            <div class="product-thumbnail-item" onclick="changeImage('{{ $img->image_path }}', this)">
-                                <img src="{{ $img->image_path }}" alt="Image">
-                            </div>
+                            <button type="button" class="product-thumbnail-item p-0 bg-white" data-product-thumb data-image-src="{{ $img->image_path }}" aria-label="Xem ảnh chi tiết">
+                                <img src="{{ $img->image_path }}" alt="{{ $product->name }}">
+                            </button>
                         </div>
                     @endforeach
                 </div>
@@ -57,7 +56,13 @@
             <h1 class="h2 fw-bold mb-3">{{ $product->name }}</h1>
 
             <div class="d-flex align-items-center gap-3 mb-4 small text-secondary flex-wrap">
-                <div>Thương hiệu: <a href="{{ route('client.catalog', ['brand' => $product->brand->slug ?? '']) }}" class="fw-bold text-decoration-none">{{ $product->brand->name ?? 'Đang cập nhật' }}</a></div>
+                <div>Thương hiệu:
+                    @if($product->brand)
+                        <a href="{{ route('client.catalog', ['brand' => $product->brand->slug]) }}" class="fw-bold text-decoration-none">{{ $product->brand->name }}</a>
+                    @else
+                        <span class="fw-semibold text-dark">Không có thương hiệu</span>
+                    @endif
+                </div>
                 <div class="vr"></div>
                 <div>SKU: <span class="fw-bold text-dark">{{ $product->sku ?? 'N/A' }}</span></div>
                 <div class="vr"></div>
@@ -95,15 +100,25 @@
                 </div>
             </div>
 
-            <div class="d-flex gap-3 mb-5">
-                <form action="{{ route('client.cart.add', $product->id) }}" method="POST" class="flex-grow-1">
+            <div class="d-flex flex-wrap gap-2 mb-5" id="primaryBuyActions">
+                <form action="{{ route('client.cart.add', $product->id) }}" method="POST" class="flex-grow-1 js-ajax-cart-form">
                     @csrf
                     <button type="submit" class="btn btn-primary btn-lg w-100 rounded-pill fw-bold" {{ $product->stock <= 0 ? 'disabled' : '' }}>
-                        <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
+                        <i class="bi bi-cart-plus me-1" aria-hidden="true"></i> {{ $product->stock <= 0 ? 'Hết hàng' : 'Thêm vào giỏ' }}
+                    </button>
+                </form>
+                <form action="{{ route('client.cart.add', $product->id) }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="buy_now" value="1">
+                    <button type="submit" class="btn btn-dark btn-lg rounded-pill fw-bold px-4" {{ $product->stock <= 0 ? 'disabled' : '' }}>
+                        Mua ngay
                     </button>
                 </form>
                 <button type="button" id="wishlistBtn" class="btn btn-outline-danger btn-lg rounded-pill px-4 {{ $isWishlisted ? 'text-danger' : '' }}" aria-label="Yêu thích" data-product-id="{{ $product->id }}">
-                    <i class="bi {{ $isWishlisted ? 'bi-heart-fill text-danger' : 'bi-heart' }}"></i>
+                    <i class="bi {{ $isWishlisted ? 'bi-heart-fill text-danger' : 'bi-heart' }}" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-lg rounded-pill px-4 js-compare-toggle" data-url="{{ route('client.compare.toggle', $product->id) }}" aria-pressed="{{ in_array((int) $product->id, $compareIds ?? [], true) ? 'true' : 'false' }}" aria-label="So sánh sản phẩm" title="So sánh sản phẩm">
+                    <i class="bi bi-sliders2" aria-hidden="true"></i>
                 </button>
             </div>
         </div>
@@ -116,28 +131,28 @@
                     <button class="nav-link active rounded-pill fw-bold px-4" id="pills-desc-tab" data-bs-toggle="pill" data-bs-target="#pills-desc" type="button" role="tab" aria-controls="pills-desc" aria-selected="true">Mô tả chi tiết</button>
                 </li>
                 @if($product->attributes->count() > 0)
-                <li class="nav-item" role="presentation">
-                    <button class="nav-link rounded-pill fw-bold px-4" id="pills-attr-tab" data-bs-toggle="pill" data-bs-target="#pills-attr" type="button" role="tab" aria-controls="pills-attr" aria-selected="false">Thông số kỹ thuật</button>
-                </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link rounded-pill fw-bold px-4" id="pills-attr-tab" data-bs-toggle="pill" data-bs-target="#pills-attr" type="button" role="tab" aria-controls="pills-attr" aria-selected="false">Thông số kỹ thuật</button>
+                    </li>
                 @endif
             </ul>
             <div class="tab-content bg-white p-4 rounded-4 shadow-sm" id="pills-tabContent">
                 <div class="tab-pane fade show active lh-lg" id="pills-desc" role="tabpanel">
-                    {!! $product->description ?? 'Chưa có mô tả chi tiết cho sản phẩm này.' !!}
+                    {!! nl2br(e($product->description ?? 'Chưa có mô tả chi tiết cho sản phẩm này.')) !!}
                 </div>
                 @if($product->attributes->count() > 0)
-                <div class="tab-pane fade" id="pills-attr" role="tabpanel">
-                    <table class="table table-striped table-hover border mb-0">
-                        <tbody>
-                            @foreach($product->attributes as $attr)
-                            <tr>
-                                <th class="w-25 bg-light">{{ $attr->name }}</th>
-                                <td>{{ $attr->value }}</td>
-                            </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                </div>
+                    <div class="tab-pane fade" id="pills-attr" role="tabpanel">
+                        <table class="table table-striped table-hover border mb-0">
+                            <tbody>
+                                @foreach($product->attributes as $attr)
+                                    <tr>
+                                        <th class="w-25 bg-light">{{ $attr->name }}</th>
+                                        <td>{{ $attr->value }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 @endif
             </div>
         </div>
@@ -148,36 +163,21 @@
         <h2 id="reviews-heading" class="h4 fw-bold mb-4">Đánh giá sản phẩm</h2>
 
         <div class="row g-4 mb-4">
-            {{-- Tổng quan điểm --}}
-            <div class="col-12 col-md-4 text-center">
-                <div class="display-4 fw-bold text-primary">{{ number_format($reviewStats['average'] ?? 0, 1) }}<span class="h5 text-muted">/5</span></div>
-                <div class="fs-5 mb-2" aria-label="Điểm trung bình {{ $reviewStats['average'] ?? 0 }} trên 5">
-                    @for ($i = 1; $i <= 5; $i++)
-                        <i class="bi {{ $i <= round($reviewStats['average'] ?? 0) ? 'bi-star-fill text-warning' : 'bi-star text-secondary' }}"></i>
-                    @endfor
-                </div>
-                <p class="text-muted mb-0">Dựa trên {{ $reviewStats['total'] ?? 0 }} đánh giá</p>
-
-                {{-- Phân bố điểm --}}
-                <div class="mt-3 text-start">
-                    @for ($star = 5; $star >= 1; $star--)
-                        @php
-                            $count = $reviewStats['distribution'][$star] ?? 0;
-                            $percent = ($reviewStats['total'] ?? 0) > 0 ? round($count / $reviewStats['total'] * 100) : 0;
-                        @endphp
-                        <div class="d-flex align-items-center gap-2 mb-1 small">
-                            <span class="text-nowrap" style="width: 40px;">{{ $star }} <i class="bi bi-star-fill text-warning"></i></span>
-                            <div class="progress flex-grow-1" style="height: 8px;" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ $star }} sao: {{ $percent }}%">
-                                <div class="progress-bar bg-warning" style="width: {{ $percent }}%"></div>
-                            </div>
-                            <span class="text-muted" style="width: 30px;">{{ $count }}</span>
-                        </div>
-                    @endfor
-                </div>
+            <div class="col-12 col-md-4">
+                @include('partials.lucian.rating-summary')
             </div>
 
-            {{-- Form gửi đánh giá --}}
             <div class="col-12 col-md-8">
+                @if ($errors->any())
+                    <div class="alert alert-danger" role="alert">
+                        <ul class="mb-0 ps-3">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
                 @auth
                     @if ($myReview)
                         <div class="alert alert-info">
@@ -194,21 +194,23 @@
                             @method('PUT')
                             <div class="mb-3">
                                 <label class="form-label fw-semibold" for="my-rating">Điểm đánh giá của bạn</label>
-                                <select class="form-select" id="my-rating" name="rating" required>
+                                <select class="form-select @error('rating') is-invalid @enderror" id="my-rating" name="rating" required>
                                     @for ($i = 5; $i >= 1; $i--)
                                         <option value="{{ $i }}" {{ (int) old('rating', $myReview->rating) === $i ? 'selected' : '' }}>{{ $i }} sao</option>
                                     @endfor
                                 </select>
+                                @error('rating')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-semibold" for="my-comment">Nội dung đánh giá</label>
-                                <textarea class="form-control" id="my-comment" name="comment" rows="3" minlength="10" maxlength="2000" required>{{ old('comment', $myReview->comment) }}</textarea>
+                                <textarea class="form-control @error('comment') is-invalid @enderror" id="my-comment" name="comment" rows="3" minlength="10" maxlength="2000" required>{{ old('comment', $myReview->comment) }}</textarea>
+                                @error('comment')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="d-flex gap-2">
                                 <button type="submit" class="btn btn-primary rounded-pill px-4">Cập nhật đánh giá</button>
                             </div>
                         </form>
-                        <form method="POST" action="{{ route('client.reviews.destroy', $myReview->id) }}" class="mt-2" onsubmit="return confirm('Bạn có chắc muốn xóa đánh giá này?');">
+                        <form method="POST" action="{{ route('client.reviews.destroy', $myReview->id) }}" class="mt-2" data-confirm-title="Xóa đánh giá" data-confirm="Bạn có chắc muốn xóa đánh giá này?" data-confirm-btn="Xóa">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-link text-danger p-0 text-decoration-none">Xóa đánh giá</button>
@@ -219,7 +221,7 @@
                             @csrf
                             <div class="mb-3">
                                 <label class="form-label fw-semibold" for="rating">Điểm đánh giá <span class="text-danger">*</span></label>
-                                <select class="form-select" id="rating" name="rating" required>
+                                <select class="form-select @error('rating') is-invalid @enderror" id="rating" name="rating" required>
                                     <option value="">— Chọn số sao —</option>
                                     <option value="5" {{ old('rating') == 5 ? 'selected' : '' }}>5 sao — Rất hài lòng</option>
                                     <option value="4" {{ old('rating') == 4 ? 'selected' : '' }}>4 sao — Hài lòng</option>
@@ -227,10 +229,12 @@
                                     <option value="2" {{ old('rating') == 2 ? 'selected' : '' }}>2 sao — Không hài lòng</option>
                                     <option value="1" {{ old('rating') == 1 ? 'selected' : '' }}>1 sao — Rất tệ</option>
                                 </select>
+                                @error('rating')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="mb-3">
                                 <label class="form-label fw-semibold" for="comment">Nội dung đánh giá <span class="text-danger">*</span></label>
-                                <textarea class="form-control" id="comment" name="comment" rows="3" minlength="10" maxlength="2000" placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm (tối thiểu 10 ký tự)..." required>{{ old('comment') }}</textarea>
+                                <textarea class="form-control @error('comment') is-invalid @enderror" id="comment" name="comment" rows="3" minlength="10" maxlength="2000" placeholder="Chia sẻ trải nghiệm của bạn về sản phẩm (tối thiểu 10 ký tự)..." required>{{ old('comment') }}</textarea>
+                                @error('comment')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <button type="submit" class="btn btn-primary rounded-pill px-4">
                                 <i class="bi bi-send me-1"></i> Gửi đánh giá
@@ -246,7 +250,6 @@
             </div>
         </div>
 
-        {{-- Danh sách đánh giá --}}
         <h3 class="h5 fw-bold mb-3 border-top pt-4">Nhận xét từ khách hàng</h3>
         @if (session('success'))
             <div class="alert alert-success" role="status">{{ session('success') }}</div>
@@ -259,11 +262,7 @@
             <article class="border-bottom pb-3 mb-3">
                 <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
                     <span class="fw-bold">{{ $review->user->name ?? 'Khách hàng' }}</span>
-                    @php
-                        $reviewAuthor = $review->user;
-                        $verified = $reviewAuthor && $reviewAuthor->orders()->where('status', 'completed')->whereHas('items', fn ($q) => $q->where('product_id', $product->id))->exists();
-                    @endphp
-                    @if ($verified)
+                    @if ($review->user_id && in_array($review->user_id, $verifiedReviewerIds ?? [], true))
                         <span class="badge bg-success rounded-pill"><i class="bi bi-patch-check me-1"></i>Đã mua hàng</span>
                     @endif
                     <span class="text-muted small ms-auto">{{ $review->created_at->format('d/m/Y H:i') }}</span>
@@ -283,7 +282,7 @@
         @endforelse
 
         <div class="d-flex justify-content-center mt-3">
-            {{ $reviews->appends(['review_page' => $reviews->currentPage()])->fragment('reviews')->links() }}
+            {{ $reviews->fragment('reviews')->links() }}
         </div>
     </section>
 
@@ -292,114 +291,216 @@
         <h2 class="h4 fw-bold mb-4 border-bottom pb-2">Sản phẩm liên quan</h2>
         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
             @foreach($relatedProducts as $related)
-                <div class="col">
-                    <div class="card h-100 border-0 shadow-sm rounded-4 product-card overflow-hidden">
-                        <a href="{{ route('client.product', $related->slug) }}" class="text-decoration-none text-dark">
-                            <div class="product-image-container">
-                                @if($related->thumbnail)
-                                    <img src="{{$related->thumbnail }}" class="product-image" alt="{{ $related->name }}">
-                                @else
-                                    <div class="product-image-placeholder">
-                                        <i class="bi bi-image text-muted"></i>
-                                    </div>
-                                @endif
-                            </div>
-                            <div class="card-body d-flex flex-column bg-white">
-                                <h3 class="h6 fw-bold mb-2 text-truncate-2">{{ $related->name }}</h3>
-                                <div class="mt-auto">
-                                    <div class="fw-bold text-primary fs-5 mb-2">{{ number_format($related->sale_price ?? $related->price, 0, ',', '.') }}đ</div>
-                                </div>
-                            </div>
-                        </a>
-                    </div>
-                </div>
+                @include('partials.lucian.product-card', ['product' => $related])
             @endforeach
         </div>
     </div>
     @endif
+
+    <section class="mb-5 d-none" id="recentProductsSection" aria-labelledby="recentProductsHeading">
+        <h2 id="recentProductsHeading" class="h4 fw-bold mb-4 border-bottom pb-2">Sản phẩm đã xem gần đây</h2>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-3" id="recentProductsGrid"></div>
+    </section>
+
+    <!-- Sticky Mobile Buy Bar -->
+    <div class="sticky-buy-bar d-md-none" id="stickyMobileBuyBar" aria-hidden="true">
+        <div class="d-flex align-items-center justify-content-between gap-3">
+            <div class="min-w-0">
+                <div class="small fw-bold text-truncate">{{ $product->name }}</div>
+                <div class="fw-bold text-danger tabular-nums">{{ number_format($product->sale_price ?? $product->price, 0, ',', '.') }}đ</div>
+            </div>
+            <form action="{{ route('client.cart.add', $product->id) }}" method="POST" class="js-ajax-cart-form flex-shrink-0">
+                @csrf
+                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold" {{ $product->stock <= 0 ? 'disabled' : '' }}>
+                    {{ $product->stock <= 0 ? 'Hết hàng' : 'Thêm giỏ' }}
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Lightbox native dialog -->
+    <dialog id="productLightboxDialog" class="cs-dialog" style="width: min(760px, calc(100vw - 24px));" aria-label="Phóng to ảnh sản phẩm">
+        <div class="cs-dialog-card">
+            <div class="cs-dialog-head">
+                <h2 class="h6 fw-bold mb-0 text-truncate">{{ $product->name }}</h2>
+                <button type="button" class="btn-close ms-auto" id="closeLightboxBtn" aria-label="Đóng ảnh phóng to"></button>
+            </div>
+            <div class="position-relative text-center bg-light rounded-3 p-3">
+                <img src="{{ $product->thumbnail ?: '/images/placeholder-product.svg' }}" alt="{{ $product->name }}" id="lightboxImage" style="max-height: 62vh; max-width: 100%; object-fit: contain;">
+            </div>
+            <div class="d-flex justify-content-between align-items-center mt-3">
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="lightboxPrevBtn">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i> Trước
+                </button>
+                <span class="small text-secondary tabular-nums" id="lightboxCounter">1 / 1</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="lightboxNextBtn">
+                    Tiếp <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                </button>
+            </div>
+        </div>
+    </dialog>
 @endsection
 
 @push('scripts')
 <script>
-    function changeImage(src, element) {
-        document.getElementById('mainProductImage').src = src;
-        document.querySelectorAll('.product-thumbnail-item').forEach(el => el.classList.remove('active'));
-        element.classList.add('active');
+document.addEventListener('DOMContentLoaded', function () {
+    const thumbButtons = Array.from(document.querySelectorAll('[data-product-thumb]'));
+    const mainImg = document.getElementById('mainProductImage');
+    const gallerySrcs = thumbButtons.map(b => b.dataset.imageSrc).filter(Boolean);
+    if (!gallerySrcs.length && mainImg?.src) gallerySrcs.push(mainImg.src);
+    let currentImgIdx = 0;
+
+    thumbButtons.forEach((btn, idx) => {
+        btn.addEventListener('click', () => {
+            currentImgIdx = idx;
+            if (mainImg && btn.dataset.imageSrc) mainImg.src = btn.dataset.imageSrc;
+            thumbButtons.forEach(el => el.classList.remove('active'));
+            btn.classList.add('active');
+        });
+    });
+
+    // Lightbox modal with keyboard navigation
+    const lightbox = document.getElementById('productLightboxDialog');
+    const lightboxImg = document.getElementById('lightboxImage');
+    const lightboxCounter = document.getElementById('lightboxCounter');
+    const openLightboxBtn = document.getElementById('openProductLightboxBtn');
+
+    function renderLightbox(idx) {
+        if (!gallerySrcs.length) return;
+        currentImgIdx = (idx + gallerySrcs.length) % gallerySrcs.length;
+        if (lightboxImg) lightboxImg.src = gallerySrcs[currentImgIdx];
+        if (lightboxCounter) lightboxCounter.textContent = (currentImgIdx + 1) + ' / ' + gallerySrcs.length;
     }
 
-    // Toggle yêu thích (wishlist) qua AJAX
+    openLightboxBtn?.addEventListener('click', () => {
+        if (!lightbox || typeof lightbox.showModal !== 'function') return;
+        renderLightbox(currentImgIdx);
+        lightbox.showModal();
+    });
+    document.getElementById('closeLightboxBtn')?.addEventListener('click', () => lightbox?.close());
+    document.getElementById('lightboxPrevBtn')?.addEventListener('click', () => renderLightbox(currentImgIdx - 1));
+    document.getElementById('lightboxNextBtn')?.addEventListener('click', () => renderLightbox(currentImgIdx + 1));
+    lightbox?.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') renderLightbox(currentImgIdx - 1);
+        if (e.key === 'ArrowRight') renderLightbox(currentImgIdx + 1);
+    });
+    lightbox?.addEventListener('click', (e) => {
+        const r = lightbox.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) lightbox.close();
+    });
+
+    // Sticky mobile buy bar via IntersectionObserver
+    const primaryBuy = document.getElementById('primaryBuyActions');
+    const stickyBar = document.getElementById('stickyMobileBuyBar');
+    if (primaryBuy && stickyBar && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+            const visible = entries[0]?.isIntersecting ?? true;
+            stickyBar.classList.toggle('is-visible', !visible);
+            stickyBar.setAttribute('aria-hidden', String(visible));
+        }, { threshold: 0.1 });
+        io.observe(primaryBuy);
+    }
+
+    // Recently viewed products (localStorage, XSS-safe DOM creation)
+    @php
+        $recentItemPayload = [
+            'id' => (int) $product->id,
+            'name' => $product->name,
+            'url' => route('client.product', $product->slug),
+            'thumbnail' => $product->thumbnail ?: '/images/placeholder-product.svg',
+            'priceFormatted' => number_format($product->sale_price ?? $product->price, 0, ',', '.') . 'đ',
+        ];
+    @endphp
+    const currentItem = @json($recentItemPayload);
+    try {
+        let recent = JSON.parse(localStorage.getItem('recent_products') || '[]');
+        if (!Array.isArray(recent)) recent = [];
+        const renderList = recent.filter(it => it && Number(it.id) !== currentItem.id).slice(0, 6);
+        const section = document.getElementById('recentProductsSection');
+        const grid = document.getElementById('recentProductsGrid');
+        if (renderList.length && section && grid) {
+            section.classList.remove('d-none');
+            renderList.forEach(item => {
+                const col = document.createElement('div');
+                col.className = 'col';
+                const card = document.createElement('a');
+                card.href = item.url;
+                card.className = 'card h-100 border-0 shadow-sm rounded-4 text-decoration-none p-2 d-flex flex-column';
+                const img = document.createElement('img');
+                img.src = item.thumbnail;
+                img.alt = item.name;
+                img.loading = 'lazy';
+                img.style.cssText = 'height: 96px; width: 100%; object-fit: contain;';
+                const title = document.createElement('div');
+                title.className = 'small fw-semibold text-dark text-truncate-2 mt-2';
+                title.textContent = item.name;
+                const price = document.createElement('div');
+                price.className = 'small fw-bold text-primary mt-auto pt-1 tabular-nums';
+                price.textContent = item.priceFormatted;
+                card.append(img, title, price);
+                col.appendChild(card);
+                grid.appendChild(col);
+            });
+        }
+        recent = [currentItem, ...recent.filter(it => it && Number(it.id) !== currentItem.id)].slice(0, 8);
+        localStorage.setItem('recent_products', JSON.stringify(recent));
+    } catch (e) {}
+
+    // Wishlist toggle with toast feedback
     const wishlistBtn = document.getElementById('wishlistBtn');
     if (wishlistBtn) {
-        wishlistBtn.addEventListener('click', function () {
+        wishlistBtn.addEventListener('click', async function () {
             const btn = this;
             const productId = btn.dataset.productId;
             const icon = btn.querySelector('i');
             const url = "{{ route('client.wishlist.toggle', '__ID__') }}".replace('__ID__', productId);
 
-            fetch(url, {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            })
-            .then(response => {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+
                 if (response.status === 401) {
                     window.location.href = "{{ route('login.form') }}";
-                    return null;
+                    return;
                 }
-                return response.json();
-            })
-            .then(data => {
-                if (!data) return;
-                if (data.added) {
-                    icon.classList.remove('bi-heart');
-                    icon.classList.add('bi-heart-fill', 'text-danger');
-                    btn.classList.add('text-danger');
-                } else {
-                    icon.classList.remove('bi-heart-fill', 'text-danger');
-                    icon.classList.add('bi-heart');
-                    btn.classList.remove('text-danger');
+
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    if (window.storeToast) window.storeToast(data.message || 'Không thể cập nhật danh sách yêu thích.', 'error');
+                    return;
                 }
-                alert(data.message);
-            })
-            .catch(error => {
+
+                const added = Boolean(data.added);
+                icon.classList.toggle('bi-heart', !added);
+                icon.classList.toggle('bi-heart-fill', added);
+                icon.classList.toggle('text-danger', added);
+                btn.classList.toggle('text-danger', added);
+                if (window.storeToast) {
+                    window.storeToast(data.message || (added ? 'Đã thêm vào yêu thích.' : 'Đã xóa khỏi yêu thích.'), 'success');
+                }
+            } catch (error) {
                 console.error('Error:', error);
-                alert('Có lỗi xảy ra, vui lòng thử lại.');
-            });
+                if (window.storeToast) window.storeToast('Có lỗi kết nối, vui lòng thử lại.', 'error');
+            }
         });
     }
+});
 </script>
 @endpush
 
 @push('styles')
 <style>
-    .text-truncate-2 {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        height: 2.8em;
-    }
-    .product-card { transition: transform 0.3s ease, box-shadow 0.3s ease; }
-    .product-card:hover { transform: translateY(-5px); box-shadow: 0 1rem 3rem rgba(0,0,0,.175)!important; }
-
     .main-product-image {
         width: 100%;
         height: 450px;
         object-fit: contain;
         padding: 1rem;
-    }
-    .main-product-image-placeholder {
-        width: 100%;
-        height: 450px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 5rem;
-        background-color: #f8f9fa;
     }
     .product-thumbnail-item {
         width: 80px;
@@ -413,35 +514,5 @@
     .product-thumbnail-item.active,
     .product-thumbnail-item:hover { border-color: var(--bs-primary); }
     .product-thumbnail-item img { width: 100%; height: 100%; object-fit: cover; }
-
-    .product-image-container {
-        position: relative;
-        width: 100%;
-        padding-top: 100%;
-        overflow: hidden;
-        background-color: #f8f9fa;
-    }
-    .product-image {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        padding: 1rem;
-        transition: transform 0.3s ease;
-    }
-    .product-card:hover .product-image { transform: scale(1.05); }
-    .product-image-placeholder {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 3rem;
-    }
 </style>
 @endpush

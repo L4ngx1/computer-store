@@ -28,7 +28,7 @@ class BrevoMailService
     public function __construct()
     {
         // Thời gian chờ ngắn để người dùng không phải đợi khi API gặp sự cố
-        $this->timeoutSeconds = (int) config('services.brevo.timeout', 10);
+        $this->timeoutSeconds = (int) (config('services.brevo.timeout') ?: 10);
     }
 
     /**
@@ -65,8 +65,8 @@ class BrevoMailService
                 'to_name' => $toName,
                 'subject' => $subject,
                 'from' => $fromEmail,
-                'mailer' => 'smtp',
-                'host' => config('mail.host'),
+                'mailer' => config('mail.default'),
+                'host' => config('mail.mailers.smtp.host'),
             ]);
 
             return true;
@@ -88,8 +88,8 @@ class BrevoMailService
     private function sendViaApi(string $toEmail, string $toName, string $subject, string $htmlContent): bool
     {
         $apiKey = (string) config('services.brevo.api_key');
-        $senderEmail = (string) config('services.brevo.sender_email');
-        $senderName = (string) (config('services.brevo.sender_name', config('app.name', 'Computer Store')));
+        $senderEmail = (string) (config('services.brevo.sender_email') ?: config('mail.from.address'));
+        $senderName = (string) (config('services.brevo.sender_name') ?: config('mail.from.name', config('app.name', 'Computer Store')));
 
         if ($apiKey === '' || $senderEmail === '') {
             // Thiếu cấu hình: ghi log kỹ thuật, không làm sập luồng người dùng

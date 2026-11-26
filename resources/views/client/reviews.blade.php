@@ -32,9 +32,13 @@
                     <div class="card-body p-4">
                         <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap">
                             <div>
-                                <a href="{{ route('client.product', $review->product->slug ?? '#') }}" class="fw-bold text-decoration-none">
-                                    {{ $review->product->name ?? 'Sản phẩm đã gỡ' }}
-                                </a>
+                                @if ($review->product)
+                                    <a href="{{ route('client.product', $review->product->slug) }}" class="fw-bold text-decoration-none">
+                                        {{ $review->product->name }}
+                                    </a>
+                                @else
+                                    <span class="fw-bold text-muted">Sản phẩm đã gỡ</span>
+                                @endif
                                 <div class="mt-1" aria-label="Đánh giá {{ $review->rating }} trên 5 sao">
                                     @for ($i = 1; $i <= 5; $i++)
                                         <i class="bi {{ $i <= $review->rating ? 'bi-star-fill text-warning' : 'bi-star text-secondary' }}"></i>
@@ -49,8 +53,10 @@
                         <p class="mb-3 mt-2">{{ $review->comment }}</p>
 
                         <div class="d-flex gap-2">
-                            <a href="{{ route('client.product', $review->product->slug ?? '#') }}#reviews" class="btn btn-sm btn-outline-primary rounded-pill">Xem sản phẩm</a>
-                            <form method="POST" action="{{ route('client.reviews.destroy', $review->id) }}" onsubmit="return confirm('Bạn có chắc muốn xóa đánh giá này?');">
+                            @if ($review->product)
+                                <a href="{{ route('client.product', $review->product->slug) }}#reviews" class="btn btn-sm btn-outline-primary rounded-pill">Xem sản phẩm</a>
+                            @endif
+                            <form method="POST" action="{{ route('client.reviews.destroy', $review->id) }}" data-confirm-title="Xóa đánh giá" data-confirm="Bạn có chắc muốn xóa đánh giá này?" data-confirm-btn="Xóa">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Xóa</button>

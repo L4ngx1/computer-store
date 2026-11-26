@@ -82,10 +82,10 @@
                                     <label for="role" class="form-label">Vai trò <span class="text-danger">*</span></label>
                                     <select class="form-select @error('role') is-invalid @enderror" id="role" name="role" required>
                                         <option value="">-- Chọn vai trò --</option>
-                                        <option value="user" {{ old('role', $user->role ?? '') == 'user' ? 'selected' : '' }}>
-                                            Người dùng
+                                        <option value="customer" {{ old('role', $user->role ?? 'customer') === 'customer' ? 'selected' : '' }}>
+                                            Khách hàng
                                         </option>
-                                        <option value="admin" {{ old('role', $user->role ?? '') == 'admin' ? 'selected' : '' }}>
+                                        <option value="admin" {{ old('role', $user->role ?? '') === 'admin' ? 'selected' : '' }}>
                                             Admin
                                         </option>
                                     </select>
@@ -151,7 +151,7 @@
                         <div class="mb-3">
                             <div class="avatar-circle bg-info text-white rounded-circle mx-auto" 
                                  style="width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; font-size: 32px;">
-                                {{ substr($user->name, 0, 1) }}
+                                {{ mb_strtoupper(mb_substr($user->name, 0, 1, 'UTF-8'), 'UTF-8') }}
                             </div>
                         </div>
                         <h5 class="mb-1">{{ $user->name }}</h5>
@@ -191,7 +191,7 @@
                 <div class="card-body small">
                     <ul class="mb-0 ps-3">
                         <li class="mb-2">Email phải là duy nhất và có định dạng hợp lệ</li>
-                        <li class="mb-2">Mật khẩu tối thiểu 6 ký tự</li>
+                        <li class="mb-2">Mật khẩu tối thiểu 8 ký tự, gồm chữ cái và số</li>
                         <li class="mb-2">Admin có quyền truy cập tất cả chức năng quản lý</li>
                         <li>Người dùng bình thường chỉ có thể sử dụng tính năng khách hàng</li>
                     </ul>

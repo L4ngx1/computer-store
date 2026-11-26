@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api\Client;
 
 use App\Http\Controllers\ApiController;
 use App\Models\Brand;
+use App\Models\CartItem;
 use App\Models\Category;
+use App\Models\InventoryMovement;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Support\SearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -68,36 +71,43 @@ class ClientController extends ApiController
             ->with(['category', 'brand'])
             ->where('is_active', true);
 
-        if ($request->filled('q')) {
-            $keyword = $request->string('q')->toString();
-
-            $query->where(function ($builder) use ($keyword) {
-                $builder->where('name', 'like', "%{$keyword}%")
-                    ->orWhere('sku', 'like', "%{$keyword}%")
-                    ->orWhere('summary', 'like', "%{$keyword}%");
+        $keyword = SearchHelper::stringParam($request, 'q');
+        if ($keyword !== '') {
+            $like = '%' . SearchHelper::escapeLike($keyword) . '%';
+            $query->where(function ($builder) use ($like) {
+                $builder->where('name', 'like', $like)
+                    ->orWhere('sku', 'like', $like)
+                    ->orWhere('summary', 'like', $like);
             });
         }
 
-        if ($request->filled('category')) {
-            $query->whereHas('category', function ($builder) use ($request) {
-                $builder->where('slug', $request->string('category'));
-            });
+        $categorySlug = SearchHelper::stringParam($request, 'category');
+        if ($categorySlug !== '') {
+            $query->whereHas('category', fn ($builder) => $builder->where('slug', $categorySlug));
         }
 
-        if ($request->filled('brand')) {
-            $query->whereHas('brand', function ($builder) use ($request) {
-                $builder->where('slug', $request->string('brand'));
-            });
+        $brandSlug = SearchHelper::stringParam($request, 'brand');
+        if ($brandSlug !== '') {
+            $query->whereHas('brand', fn ($builder) => $builder->where('slug', $brandSlug));
         }
 
         if ($request->boolean('featured')) {
             $query->where('is_featured', true);
         }
 
-        $perPage = (int) $request->integer('per_page', 12);
-        $perPage = max(1, min($perPage, 48));
+        if ($request->boolean('on_sale')) {
+            $query->whereNotNull('sale_price')->whereColumn('sale_price', '<', 'price');
+        }
 
-        $products = $query->latest()->paginate($perPage);
+        $sort = SearchHelper::stringParam($request, 'sort');
+        match ($sort) {
+            'price_asc' => $query->orderByRaw('COALESCE(sale_price, price) ASC'),
+            'price_desc' => $query->orderByRaw('COALESCE(sale_price, price) DESC'),
+            default => $query->latest(),
+        };
+
+        $perPage = max(1, min((int) $request->integer('per_page', 12), 48));
+        $products = $query->paginate($perPage);
 
         return $this->paginated($products, 'Lấy danh sách sản phẩm thành công.');
     }
@@ -128,46 +138,50 @@ class ClientController extends ApiController
     {
         $validated = $request->validate([
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|distinct|exists:products,id',
+            'items.*.product_id' => 'required|integer|distinct|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
         ]);
 
+        $productIds = collect($validated['items'])->pluck('product_id')->map(fn ($id) => (int) $id)->all();
+        $products = Product::query()
+            ->with(['category', 'brand'])
+            ->whereIn('id', $productIds)
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('id');
+
         $items = [];
-        $subtotal = 0;
+        $subtotal = 0.0;
 
         foreach ($validated['items'] as $item) {
-            $product = Product::query()
-                ->where('is_active', true)
-                ->findOrFail($item['product_id']);
+            $product = $products->get((int) $item['product_id']);
+            if (! $product) {
+                return $this->error('Sản phẩm không tồn tại hoặc không còn kinh doanh.', 404);
+            }
+
             $quantity = (int) $item['quantity'];
             if ($product->stock < $quantity) {
-                return $this->error(
-                    "Sản phẩm {$product->name} không đủ tồn kho.",
-                    422
-                );
+                return $this->error("Sản phẩm {$product->name} không đủ tồn kho.", 422);
             }
-            $unitPrice = $product->sale_price ?? $product->price;
-            $lineTotal = $unitPrice * $quantity;
 
+            $unitPrice = (float) ($product->sale_price ?? $product->price);
+            $lineTotal = $unitPrice * $quantity;
             $subtotal += $lineTotal;
 
             $items[] = [
-                'product' => $product->load(['category', 'brand']),
+                'product' => $product,
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
                 'line_total' => $lineTotal,
             ];
         }
 
-        $shipping = $subtotal > 0 ? 21.00 : 0.00;
-        $tax = $subtotal > 0 ? round($subtotal * 0.1, 2) : 0.00;
-
         return $this->success([
             'items' => $items,
             'subtotal' => $subtotal,
-            'shipping' => $shipping,
-            'tax' => $tax,
-            'total' => $subtotal + $shipping + $tax,
+            'shipping' => 0.0,
+            'tax' => 0.0,
+            'total' => $subtotal,
         ], 'Tính giỏ hàng thành công.');
     }
 
@@ -181,21 +195,34 @@ class ClientController extends ApiController
             'note' => 'nullable|string',
             'payment_method' => 'nullable|in:COD',
             'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|distinct|exists:products,id',
+            'items.*.product_id' => 'required|integer|distinct|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
         ]);
 
-        $order = DB::transaction(function () use ($validated) {
+        $userId = Auth::id();
+
+        $order = DB::transaction(function () use ($validated, $userId) {
+            $productIds = collect($validated['items'])
+                ->pluck('product_id')
+                ->map(fn ($id) => (int) $id)
+                ->unique()
+                ->sort()
+                ->values();
+
+            $products = Product::query()
+                ->whereIn('id', $productIds)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
             $items = [];
-            $totalAmount = 0;
+            $totalAmount = 0.0;
 
             foreach ($validated['items'] as $item) {
-                $product = Product::query()
-                    ->whereKey($item['product_id'])
-                    ->lockForUpdate()
-                    ->firstOrFail();
+                $productId = (int) $item['product_id'];
+                $product = $products->get($productId);
 
-                if (! $product->is_active) {
+                if (! $product || ! $product->is_active) {
                     abort(422, 'Sản phẩm không còn kinh doanh.');
                 }
 
@@ -204,8 +231,7 @@ class ClientController extends ApiController
                     abort(422, "Sản phẩm {$product->name} không đủ tồn kho.");
                 }
 
-                $unitPrice = $product->sale_price ?? $product->price;
-
+                $unitPrice = (float) ($product->sale_price ?? $product->price);
                 $totalAmount += $unitPrice * $quantity;
 
                 $items[] = [
@@ -219,16 +245,17 @@ class ClientController extends ApiController
             }
 
             $order = Order::create([
-                'user_id' => Auth::id(),
-                'customer_name' => $validated['customer_name'],
-                'customer_email' => $validated['customer_email'],
+                'user_id' => $userId,
+                'customer_name' => trim($validated['customer_name']),
+                'customer_email' => strtolower(trim($validated['customer_email'])),
                 'customer_phone' => $validated['customer_phone'],
-                'shipping_address' => $validated['shipping_address'],
+                'shipping_address' => trim($validated['shipping_address']),
                 'note' => $validated['note'] ?? null,
                 'total_amount' => $totalAmount,
                 'payment_method' => $validated['payment_method'] ?? 'COD',
                 'status' => 'pending',
             ]);
+
             $order->statusHistories()->create([
                 'to_status' => 'pending',
                 'note' => 'Đơn hàng được tạo qua API',
@@ -239,13 +266,18 @@ class ClientController extends ApiController
                     'order_id' => $order->id,
                     ...$item,
                 ]);
-                Product::query()->find($item['product_id'])->inventoryMovements()->create([
+                InventoryMovement::create([
+                    'product_id' => $item['product_id'],
                     'quantity' => -$item['quantity'],
                     'type' => 'sale',
                     'reference_type' => Order::class,
                     'reference_id' => $order->id,
                     'note' => 'Bán hàng qua API',
                 ]);
+            }
+
+            if ($userId) {
+                CartItem::query()->where('user_id', $userId)->delete();
             }
 
             return $order->load(['user', 'items.product']);

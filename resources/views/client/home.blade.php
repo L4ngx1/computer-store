@@ -1,286 +1,234 @@
 @extends('layouts.site')
 
-
 @section('title', 'Trang chủ - Cửa hàng máy tính')
 
 @section('content')
-    <!-- Hero Carousel -->
-    <div class="row mb-5">
-        <div class="col-12">
-            @if($featuredProducts->count() >= 1)
-            <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel">
-                <div class="carousel-indicators">
-                    @foreach($featuredProducts->take(3) as $key => $product)
-                        <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ $key }}" class="{{ $key == 0 ? 'active' : '' }}" aria-current="{{ $key == 0 ? 'true' : 'false' }}" aria-label="Slide {{ $key + 1 }}"></button>
+    <!-- Split Tech-Store Hero -->
+    <section class="mb-5" aria-label="Sản phẩm nổi bật">
+        @if($featuredProducts->count() >= 1)
+            @php $heroSlides = $featuredProducts->take(3); @endphp
+            <div id="heroCarousel" class="carousel slide hero-split-shell" data-bs-ride="carousel">
+                <div class="carousel-inner">
+                    @foreach($heroSlides as $key => $product)
+                        @php
+                            $hasDiscount = $product->sale_price && $product->price > 0 && $product->sale_price < $product->price;
+                            $discountPct = $hasDiscount ? round((($product->price - $product->sale_price) / $product->price) * 100) : 0;
+                        @endphp
+                        <div class="carousel-item {{ $key === 0 ? 'active' : '' }}">
+                            <div class="hero-split-slide">
+                                <div class="row g-4 align-items-center">
+                                    <div class="col-12 col-lg-7 order-2 order-lg-1">
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                                            @if($product->brand)
+                                                <span class="badge rounded-pill text-bg-secondary bg-opacity-25 text-dark px-3 py-2">{{ $product->brand->name }}</span>
+                                            @endif
+                                            @if($hasDiscount)
+                                                <span class="badge rounded-pill text-bg-danger px-3 py-2 tabular-nums">
+                                                    Giảm {{ $discountPct }}%
+                                                </span>
+                                            @endif
+                                            @if($product->warranty_period)
+                                                <span class="small text-secondary tabular-nums">Bảo hành {{ $product->warranty_period }} tháng</span>
+                                            @endif
+                                        </div>
+
+                                        @if($key === 0)
+                                            <h1 class="display-6 fw-bold mb-2">{{ $product->name }}</h1>
+                                        @else
+                                            <h2 class="display-6 fw-bold mb-2">{{ $product->name }}</h2>
+                                        @endif
+
+                                        <p class="text-secondary mb-4">
+                                            {{ \Illuminate\Support\Str::limit($product->summary ?: 'Hiệu năng ổn định, linh kiện chính hãng, sẵn sàng cho công việc và gaming.', 140) }}
+                                        </p>
+
+                                        <div class="d-flex align-items-baseline gap-3 mb-4 tabular-nums flex-wrap">
+                                            @if($hasDiscount)
+                                                <span class="h2 fw-bold text-danger mb-0">{{ number_format($product->sale_price, 0, ',', '.') }}đ</span>
+                                                <span class="h5 text-muted text-decoration-line-through mb-0">{{ number_format($product->price, 0, ',', '.') }}đ</span>
+                                            @else
+                                                <span class="h2 fw-bold text-primary mb-0">{{ number_format($product->price, 0, ',', '.') }}đ</span>
+                                            @endif
+                                        </div>
+
+                                        <div class="d-flex flex-wrap gap-2">
+                                            <a href="{{ route('client.product', $product->slug) }}" class="btn btn-primary btn-lg rounded-pill px-4 fw-bold">
+                                                Xem chi tiết <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                                            </a>
+                                            <a href="{{ route('client.catalog') }}" class="btn btn-outline-secondary btn-lg rounded-pill px-4 fw-semibold">
+                                                Khám phá danh mục
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12 col-lg-5 order-1 order-lg-2">
+                                        <a href="{{ route('client.product', $product->slug) }}" class="hero-split-media d-block text-decoration-none">
+                                            <img src="{{ $product->thumbnail ?: '/images/placeholder-product.svg' }}"
+                                                 width="420"
+                                                 height="290"
+                                                 @if($key === 0) fetchpriority="high" loading="eager" @else loading="lazy" @endif
+                                                 decoding="async"
+                                                 alt="{{ $product->name }}">
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     @endforeach
                 </div>
-<div class="carousel-inner rounded-4 shadow-lg">
-    @foreach($featuredProducts->take(3) as $key => $product)
-        <div class="carousel-item {{ $key == 0 ? 'active' : '' }}" style="height: 450px; background-color: #f3f4f6;"> 
-            <!-- Thêm background-color màu xám nhạt cho khung slide để tạo chiều sâu nếu ảnh không tràn viền -->
-            
-            <img src="{{ $product->thumbnail ? $product->thumbnail : 'https://via.placeholder.com/1200x450' }}" 
-                 class="d-block w-100 h-100" 
-                 style="object-fit: contain; padding: 1.5rem;" 
-                 alt="{{ $product->name }}">
-            <!-- Thay thành object-fit: contain và thêm chút padding để ảnh sản phẩm không bị dính sát mép viền -->
 
-            <!-- Phần text caption phủ lên góc trái -->
-            <div class="carousel-caption d-none d-md-block text-start" style="background: rgba(0, 0, 0, 0.65); backdrop-filter: blur(4px); border-radius: 1rem; padding: 2rem; bottom: 10%; left: 5%; right: auto; max-width: 40%;">
-                <h2 class="display-6 fw-bold text-white mb-2">{{ $product->name }}</h2>
-                <p class="lead text-white-50 small mb-3">Sản phẩm nổi bật của chúng tôi</p>
-                <a href="{{ route('client.product', $product->slug) }}" class="btn btn-light btn-md rounded-pill px-4 fw-bold text-primary shadow-sm">Xem chi tiết</a>
+                @if($heroSlides->count() > 1)
+                    <div class="hero-nav-controls">
+                        <div class="hero-nav-dots carousel-indicators position-static m-0">
+                            @foreach($heroSlides as $key => $product)
+                                <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ $key }}" class="{{ $key === 0 ? 'active' : '' }}" aria-current="{{ $key === 0 ? 'true' : 'false' }}" aria-label="Slide {{ $key + 1 }}"></button>
+                            @endforeach
+                        </div>
+                        <div class="hero-nav-btns">
+                            <button class="hero-nav-btn" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev" aria-label="Slide trước">
+                                <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                            </button>
+                            <button class="hero-nav-btn" type="button" data-bs-target="#heroCarousel" data-bs-slide="next" aria-label="Slide tiếp">
+                                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+                @endif
             </div>
-        </div>
-    @endforeach
-</div>
-                <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
-                    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Previous</span>
-                </button>
-                <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
-                    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-                    <span class="visually-hidden">Next</span>
-                </button>
+        @else
+            <div class="hero-split-shell hero-split-slide text-center">
+                <h1 class="display-5 fw-bold mb-3">Computer Store</h1>
+                <p class="lead text-secondary mb-4 mx-auto" style="max-width: 620px;">
+                    PC, Laptop và linh kiện công nghệ chính hãng với mức giá tối ưu.
+                </p>
+                <a href="{{ route('client.catalog') }}" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold">Mua sắm ngay</a>
             </div>
-            @else
-            <div class="p-5 text-center bg-primary text-white rounded-4 shadow position-relative overflow-hidden" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);">
-                <div class="position-relative z-1">
-                    <h1 class="display-4 fw-bold mb-3">Welcome to Computer Store</h1>
-                    <p class="lead mb-4 text-white-50">Các sản phẩm công nghệ tiên tiến nhất với mức giá ưu đãi.</p>
-                    <a href="{{ route('client.catalog') }}" class="btn btn-light btn-lg rounded-pill px-5 fw-bold text-primary shadow-sm">Mua sắm ngay</a>
-                </div>
-            </div>
-            @endif
-        </div>
-    </div>
+        @endif
+    </section>
 
     <!-- Danh mục nổi bật -->
-    <div class="mb-5">
-        <h2 class="h4 fw-bold mb-4 border-bottom pb-2">Danh mục nổi bật</h2>
+    @php
+        $categoryIcons = [
+            'pc-gaming' => 'bi-controller',
+            'pc-van-phong' => 'bi-pc-display',
+            'pc-workstation' => 'bi-cpu',
+            'pc-dong-bo' => 'bi-hdd-stack',
+            'laptop' => 'bi-laptop',
+            'laptop-gaming' => 'bi-gpu-card',
+            'laptop-van-phong' => 'bi-laptop',
+            'laptop-do-hoa' => 'bi-palette',
+            'thiet-bi-mang' => 'bi-router',
+            'linh-kien' => 'bi-motherboard',
+        ];
+    @endphp
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <h2 class="h4 fw-bold mb-0">Danh mục nổi bật</h2>
+            <a href="{{ route('client.catalog') }}" class="small fw-semibold text-decoration-none">Xem tất cả <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+        </div>
         <div class="row row-cols-2 row-cols-md-3 row-cols-lg-6 g-3 text-center">
             @foreach($categories as $category)
+                @php $catIcon = $categoryIcons[$category->slug] ?? 'bi-grid'; @endphp
                 <div class="col">
-                    <a href="{{ route('client.catalog', ['category' => $category->slug]) }}" class="text-decoration-none">
-                        <div class="card h-100 border-0 shadow-sm rounded-4 hover-shadow transition-all bg-white">
-                            <div class="card-body p-4 d-flex flex-column align-items-center justify-content-center">
-                                @if($category->image)
-                                    <img src="{{ Storage::url($category->image) }}" alt="{{ $category->name }}" class="img-fluid mb-2" loading="lazy" decoding="async" width="50" height="50" style="max-height: 50px;">
-                                @else
-                                    <i class="bi bi-laptop display-4 text-primary mb-2"></i>
-                                @endif
-                                <h3 class="h6 text-dark fw-bold mb-0 mt-2">{{ $category->name }}</h3>
+                    <a href="{{ route('client.catalog', ['category' => $category->slug]) }}" class="text-decoration-none d-block h-100">
+                        <div class="card h-100 category-tile">
+                            <div class="card-body p-3 d-flex flex-column align-items-center justify-content-center">
+                                <span class="category-icon-wrap mb-2" aria-hidden="true">
+                                    <i class="bi {{ $catIcon }}"></i>
+                                </span>
+                                <h3 class="h6 text-dark fw-bold mb-1">{{ $category->name }}</h3>
+                                <span class="small text-muted tabular-nums">{{ $category->products_count ?? 0 }} sản phẩm</span>
                             </div>
                         </div>
                     </a>
                 </div>
             @endforeach
         </div>
-    </div>
+    </section>
 
     <!-- Thương hiệu đối tác -->
     @if($brands->isNotEmpty())
-    <div class="mb-5">
-        <h2 class="h4 fw-bold mb-4 border-bottom pb-2">Thương hiệu đối tác</h2>
-        <div class="row row-cols-3 row-cols-md-4 row-cols-lg-6 g-4 align-items-center justify-content-center">
+    <section class="mb-5">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <h2 class="h4 fw-bold mb-0">Thương hiệu đối tác</h2>
+            <span class="small text-secondary">Phân phối chính hãng</span>
+        </div>
+        <div class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-6 g-2 align-items-center">
             @foreach($brands as $brand)
-                <div class="col text-center">
-                    <a href="{{ route('client.catalog', ['brand' => $brand->slug]) }}">
-                        <img src="{{ Storage::url($brand->logo) }}" alt="{{ $brand->name }}" class="img-fluid" loading="lazy" decoding="async" style="width: 100%; height: auto; max-height: 60px; max-width: 120px; object-fit: contain; transition: filter 0.3s;" onmouseover="this.style.filter='grayscale(100%)'" onmouseout="this.style.filter='none'">
+                <div class="col">
+                    <a href="{{ route('client.catalog', ['brand' => $brand->slug]) }}" title="{{ $brand->name }}" class="brand-logo-tile text-decoration-none">
+                        <span class="brand-logo-dot" aria-hidden="true"></span>
+                        <span class="brand-logo-name">{{ $brand->name }}</span>
                     </a>
                 </div>
             @endforeach
         </div>
-    </div>
+    </section>
     @endif
 
     <!-- Sản phẩm nổi bật -->
-    <div class="mb-5 position-relative">
-        <h2 class="h4 fw-bold mb-4 border-bottom pb-2">Sản phẩm nổi bật</h2>
+    @php $featuredChunks = $featuredProducts->chunk(4); @endphp
+    <section class="mb-5 position-relative">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
+            <h2 class="h4 fw-bold mb-0">Sản phẩm nổi bật</h2>
+            <div class="d-flex align-items-center gap-2">
+                @if($featuredChunks->count() > 1)
+                    <button class="hero-nav-btn" type="button" data-bs-target="#featuredProductsCarousel" data-bs-slide="prev" aria-label="Sản phẩm nổi bật trước">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button class="hero-nav-btn" type="button" data-bs-target="#featuredProductsCarousel" data-bs-slide="next" aria-label="Sản phẩm nổi bật tiếp">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                @endif
+            </div>
+        </div>
         <div id="featuredProductsCarousel" class="carousel slide" data-bs-ride="false">
             <div class="carousel-inner">
-                @forelse($featuredProducts->chunk(4) as $key => $chunk)
-                    <div class="carousel-item {{ $key == 0 ? 'active' : '' }}">
+                @forelse($featuredChunks as $key => $chunk)
+                    <div class="carousel-item {{ $key === 0 ? 'active' : '' }}">
                         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
                             @foreach($chunk as $product)
-                                <div class="col">
-                                    <div class="card h-100 border-0 shadow-sm rounded-4 product-card overflow-hidden">
-                                        <a href="{{ route('client.product', $product->slug) }}" class="text-decoration-none text-dark">
-                                            <div class="product-image-container">
-                                                @if($product->thumbnail)
-                                                    <img src="{{ $product->thumbnail }}" class="product-image" loading="lazy" decoding="async" alt="{{ $product->name }}">
-                                                @else
-                                                    <div class="product-image-placeholder">
-                                                        <i class="bi bi-image text-muted"></i>
-                                                    </div>
-                                                @endif
-                                                </div>
-                                                @if($product->sale_price)
-                                                    <span class="position-absolute top-0 start-0 badge bg-danger m-3 px-2 py-1 rounded-pill shadow-sm">
-                                                        Sale {{ round((($product->price - $product->sale_price) / $product->price) * 100) }}%
-                                                    </span>
-                                                @endif
-                                            <div class="card-body d-flex flex-column bg-white">
-                                                <p class="text-muted small mb-1">{{ $product->category->name ?? 'Không phân loại' }}</p>
-                                                <h3 class="h6 fw-bold mb-2 text-truncate-2">{{ $product->name }}</h3>
-                                                <div class="mt-auto">
-                                                    @if($product->sale_price)
-                                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                                            <span class="fw-bold text-danger fs-5">{{ number_format($product->sale_price, 0, ',', '.') }}đ</span>
-                                                            <span class="text-muted text-decoration-line-through small">{{ number_format($product->price, 0, ',', '.') }}đ</span>
-                                                        </div>
-                                                    @else
-                                                        <div class="fw-bold text-primary fs-5 mb-2">{{ number_format($product->price, 0, ',', '.') }}đ</div>
-                                                    @endif
-                                                    <form action="{{ route('client.cart.add', ['id' => $product->id]) }}" method="POST">
-                                                        @csrf
-                                                        <button type="submit" class="btn btn-outline-primary w-100 rounded-pill fw-bold">
-                                                            <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
-                                                        </button>
-                                                    </form> 
-                                                </div>
-                                            </div>
-                                        </a>
-                                    </div>
-                                </div>
+                                @include('partials.lucian.product-card', ['product' => $product])
                             @endforeach
                         </div>
                     </div>
                 @empty
-                    <p>Không có sản phẩm nổi bật nào.</p>
+                    <p class="text-muted">Không có sản phẩm nổi bật nào.</p>
                 @endforelse
             </div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#featuredProductsCarousel" data-bs-slide="prev" style="width: auto; left: -2rem;">
-                <span class="carousel-control-prev-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
-                <span class="visually-hidden">Previous</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#featuredProductsCarousel" data-bs-slide="next" style="width: auto; right: -2rem;">
-                <span class="carousel-control-next-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
-                <span class="visually-hidden">Next</span>
-            </button>
         </div>
-    </div>
+    </section>
 
     <!-- Sản phẩm mới nhất -->
-    <div class="mb-5 position-relative">
-        <h2 class="h4 fw-bold mb-4 border-bottom pb-2">Sản phẩm mới nhất</h2>
+    @php $newChunks = $newProducts->chunk(4); @endphp
+    <section class="mb-5 position-relative">
+        <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom gap-2">
+            <h2 class="h4 fw-bold mb-0">Sản phẩm mới nhất</h2>
+            <div class="d-flex align-items-center gap-2">
+                @if($newChunks->count() > 1)
+                    <button class="hero-nav-btn" type="button" data-bs-target="#newProductsCarousel" data-bs-slide="prev" aria-label="Sản phẩm mới trước">
+                        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                    </button>
+                    <button class="hero-nav-btn" type="button" data-bs-target="#newProductsCarousel" data-bs-slide="next" aria-label="Sản phẩm mới tiếp">
+                        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                @endif
+            </div>
+        </div>
         <div id="newProductsCarousel" class="carousel slide" data-bs-ride="false">
             <div class="carousel-inner">
-                @forelse($newProducts->chunk(4) as $key => $chunk)
-                    <div class="carousel-item {{ $key == 0 ? 'active' : '' }}">
+                @forelse($newChunks as $key => $chunk)
+                    <div class="carousel-item {{ $key === 0 ? 'active' : '' }}">
                         <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
-                            @foreach($chunk as $product)    
-                                <div class="col">
-                                    <div class="card h-100 border-0 shadow-sm rounded-4 product-card overflow-hidden">
-                                        <a href="{{ route('client.product', $product->slug) }}" class="text-decoration-none text-dark">
-                                            <div class="product-image-container">
-                                                @if($product->thumbnail)
-                                                    <img src="{{ $product->thumbnail}}" class="product-image" loading="lazy" decoding="async" alt="{{ $product->name }}">
-                                                @else
-                                                    <div class="product-image-placeholder">
-                                                        <i class="bi bi-image text-muted"></i>
-                                                    </div>
-                                                @endif
-                                                </div>
-                                                <span class="position-absolute top-0 start-0 badge bg-success m-3 px-2 py-1 rounded-pill shadow-sm">Mới</span>
-                                            <div class="card-body d-flex flex-column bg-white">
-                                                <p class="text-muted small mb-1">{{ $product->category->name ?? 'Không phân loại' }}</p>
-                                                <h3 class="h6 fw-bold mb-2 text-truncate-2">{{ $product->name }}</h3>
-                                                <div class="mt-auto">
-                                                    @if($product->sale_price)
-                                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                                            <span class="fw-bold text-danger fs-5">{{ number_format($product->sale_price, 0, ',', '.') }}đ</span>
-                                                            <span class="text-muted text-decoration-line-through small">{{ number_format($product->price, 0, ',', '.') }}đ</span>
-                                                        </div>
-                                                    @else
-                                                        <div class="fw-bold text-primary fs-5 mb-2">{{ number_format($product->price, 0, ',', '.') }}đ</div>
-                                                    @endif
-                                                    <form action="{{ route('client.cart.add', ['id' => $product->id]) }}" method="POST">
-                                                        @csrf
-                                                        <button type="submit" class="btn btn-outline-primary w-100 rounded-pill fw-bold">
-                                                            <i class="bi bi-cart-plus me-1"></i> Thêm vào giỏ
-                                                        </button>
-                                                    </form>
-                                                </div>
-                                            </div>
-                                        </a>
-                                    </div>
-                                </div>
+                            @foreach($chunk as $product)
+                                @include('partials.lucian.product-card', ['product' => $product, 'badge' => 'Mới'])
                             @endforeach
                         </div>
                     </div>
                 @empty
-                    <p>Không có sản phẩm mới nào.</p>
+                    <p class="text-muted">Không có sản phẩm mới nào.</p>
                 @endforelse
             </div>
-            <button class="carousel-control-prev" type="button" data-bs-target="#newProductsCarousel" data-bs-slide="prev" style="width: auto; left: -2rem;">
-                <span class="carousel-control-prev-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
-                <span class="visually-hidden">Previous</span>
-            </button>
-            <button class="carousel-control-next" type="button" data-bs-target="#newProductsCarousel" data-bs-slide="next" style="width: auto; right: -2rem;">
-                <span class="carousel-control-next-icon bg-dark rounded-circle p-2" aria-hidden="true"></span>
-                <span class="visually-hidden">Next</span>
-            </button>
         </div>
-    </div>
-
-
+    </section>
 @endsection
-
-@push('styles')
-<style>
-    .text-truncate-2 {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        height: 2.8em;
-    }
-    .product-card {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .product-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 1rem 3rem rgba(0,0,0,.175)!important;
-    }
-    .hover-shadow {
-        transition: transform 0.3s ease, box-shadow 0.3s ease;
-    }
-    .hover-shadow:hover {
-        box-shadow: 0 1rem 3rem rgba(0,0,0,.175)!important;
-        transform: translateY(-3px);
-    }
-    .product-image-container {
-        position: relative;
-        width: 100%;
-        padding-top: 100%; /* 1:1 Aspect Ratio */
-        overflow: hidden;
-        background-color: #f8f9fa;
-    }
-    .product-image {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        padding: 1rem;
-        transition: transform 0.3s ease;
-    }
-    .product-card:hover .product-image {
-        transform: scale(1.05);
-    }
-    .product-image-placeholder {
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 3rem;
-    }
-</style>
-@endpush

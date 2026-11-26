@@ -3,10 +3,15 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\ApiController;
+use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\SearchHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 class UserController extends ApiController
 {
@@ -14,22 +19,22 @@ class UserController extends ApiController
     {
         $query = User::query()->latest();
 
-        if ($request->filled('role')) {
-            $query->where('role', $request->string('role')->toString());
+        $role = SearchHelper::stringParam($request, 'role');
+        if ($role !== '') {
+            $query->where('role', $role);
         }
 
-        if ($request->filled('q')) {
-            $keyword = $request->string('q')->toString();
-            $query->where(function ($builder) use ($keyword) {
-                $builder->where('name', 'like', "%{$keyword}%")
-                    ->orWhere('email', 'like', "%{$keyword}%")
-                    ->orWhere('phone', 'like', "%{$keyword}%");
+        $keyword = SearchHelper::stringParam($request, 'q');
+        if ($keyword !== '') {
+            $like = '%' . SearchHelper::escapeLike($keyword) . '%';
+            $query->where(function ($builder) use ($like) {
+                $builder->where('name', 'like', $like)
+                    ->orWhere('email', 'like', $like)
+                    ->orWhere('phone', 'like', $like);
             });
         }
 
-        $perPage = (int) $request->integer('per_page', 15);
-        $perPage = max(1, min($perPage, 100));
-
+        $perPage = max(1, min((int) $request->integer('per_page', 15), 100));
         $users = $query->paginate($perPage)->withQueryString();
 
         return $this->paginated($users, 'Lấy danh sách người dùng thành công.');
@@ -37,25 +42,41 @@ class UserController extends ApiController
 
     public function store(Request $request): JsonResponse
     {
+        $emailInput = strtolower(trim((string) $request->input('email', '')));
+        $request->merge(['email' => $emailInput]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
-            'password' => 'required|string|min:8',
+            'password' => ['required', 'string', Password::min(8)->letters()->numbers()],
             'phone' => 'nullable|string|max:30',
             'address' => 'nullable|string',
             'role' => 'required|in:admin,customer',
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
+        $user = new User();
+        $user->forceFill([
+            'name' => trim($validated['name']),
+            'email' => strtolower(trim($validated['email'])),
             'password' => $validated['password'],
             'phone' => $validated['phone'] ?? null,
             'address' => $validated['address'] ?? null,
             'role' => $validated['role'],
-        ]);
+            'email_verified_at' => now(),
+        ])->save();
 
-        return $this->success($user, 'Tạo người dùng thành công.', 201);
+        if (Auth::id()) {
+            AuditLog::create([
+                'user_id' => $user->id,
+                'actor_id' => Auth::id(),
+                'action' => 'user.created',
+                'description' => 'Tạo người dùng mới (API)',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+            ]);
+        }
+
+        return $this->success($user->fresh(), 'Tạo người dùng thành công.', 201);
     }
 
     public function show(User $user): JsonResponse
@@ -65,38 +86,85 @@ class UserController extends ApiController
 
     public function update(Request $request, User $user): JsonResponse
     {
+        if ($request->has('email')) {
+            $request->merge(['email' => strtolower(trim((string) $request->input('email', '')))]);
+        }
+
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:255',
             'email' => 'sometimes|required|email|max:255|unique:users,email,' . $user->id,
-            'password' => 'nullable|string|min:8',
+            'password' => ['nullable', 'string', Password::min(8)->letters()->numbers()],
             'phone' => 'nullable|string|max:30',
             'address' => 'nullable|string',
             'role' => 'sometimes|required|in:admin,customer',
         ]);
 
-        $user->update([
-            'name' => $validated['name'] ?? $user->name,
-            'email' => $validated['email'] ?? $user->email,
-            'phone' => $validated['phone'] ?? $user->phone,
-            'address' => $validated['address'] ?? $user->address,
-            'role' => $validated['role'] ?? $user->role,
-        ]);
+        if (Auth::id() === $user->id && array_key_exists('role', $validated) && $validated['role'] !== 'admin') {
+            return $this->error('Bạn không thể tự hạ quyền tài khoản đang đăng nhập.', 422);
+        }
+
+        $previousValues = $user->only(['name', 'email', 'phone', 'address', 'role']);
+
+        $fillData = [
+            'name' => array_key_exists('name', $validated) ? trim($validated['name']) : $user->name,
+            'email' => array_key_exists('email', $validated) ? strtolower(trim($validated['email'])) : $user->email,
+            'phone' => array_key_exists('phone', $validated) ? $validated['phone'] : $user->phone,
+            'address' => array_key_exists('address', $validated) ? $validated['address'] : $user->address,
+            'role' => array_key_exists('role', $validated) ? $validated['role'] : $user->role,
+        ];
 
         if ($request->filled('password')) {
-            $user->password = $validated['password'];
-            $user->save();
+            $fillData['password'] = $validated['password'];
+            $fillData['api_token'] = null;
+            $fillData['api_token_expires_at'] = null;
+            $fillData['remember_token'] = Str::random(60);
+        }
+
+        $user->forceFill($fillData)->save();
+
+        if ($request->filled('password')) {
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+        }
+
+        if (Auth::id()) {
+            AuditLog::create([
+                'user_id' => $user->id,
+                'actor_id' => Auth::id(),
+                'action' => 'user.updated',
+                'description' => 'Cập nhật người dùng (API)',
+                'ip_address' => $request->ip(),
+                'user_agent' => $request->userAgent(),
+                'metadata' => ['previous_values' => $previousValues],
+            ]);
         }
 
         return $this->success($user->fresh(), 'Cập nhật người dùng thành công.');
     }
 
-    public function destroy(User $user): JsonResponse
+    public function destroy(Request $request, User $user): JsonResponse
     {
         if (Auth::id() === $user->id) {
-            return $this->error('Bạn không thể tự xoá tài khoản của chính mình.', 422);
+            return $this->error('Bạn không thể tự xóa tài khoản của chính mình.', 422);
         }
 
-        $user->delete();
+        $snapshot = ['id' => $user->id, 'name' => $user->name, 'email' => $user->email];
+
+        DB::transaction(function () use ($user, $snapshot, $request) {
+            if (Auth::id()) {
+                AuditLog::create([
+                    'user_id' => $user->id,
+                    'actor_id' => Auth::id(),
+                    'action' => 'user.deleted',
+                    'description' => Str::limit("Xóa người dùng (API): {$snapshot['name']}", 250),
+                    'ip_address' => $request->ip(),
+                    'user_agent' => $request->userAgent(),
+                    'metadata' => ['deleted_user' => $snapshot],
+                ]);
+            }
+
+            DB::table('sessions')->where('user_id', $user->id)->delete();
+            $user->delete();
+        });
 
         return $this->success(null, 'Xóa người dùng thành công.');
     }

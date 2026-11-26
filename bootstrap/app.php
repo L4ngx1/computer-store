@@ -12,13 +12,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // The app runs behind the HTTPS reverse proxy. Trust forwarded
-        // headers so Laravel generates HTTPS URLs for proxied requests.
         $middleware->trustProxies(at: '*');
+
+        $middleware->web(append: [
+            \App\Http\Middleware\EnsureUserNotLocked::class,
+        ]);
 
         $middleware->alias([
             'is_admin' => \App\Http\Middleware\AdminMiddleware::class,
             'api_token' => \App\Http\Middleware\ApiTokenMiddleware::class,
+            'not_locked' => \App\Http\Middleware\EnsureUserNotLocked::class,
+            'api_verified' => \App\Http\Middleware\EnsureApiEmailVerified::class,
         ]);
 
         $middleware->redirectGuestsTo(function ($request) {
@@ -34,10 +38,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return route('home');
         });
-
-        $middleware->validateCsrfTokens(except: [
-            'api/v1/*',
-        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

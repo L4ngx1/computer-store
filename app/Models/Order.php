@@ -17,6 +17,8 @@ class Order extends Model
         'note',
         'total_amount',
         'payment_method',
+        'coupon_code',
+        'discount_amount',
         'status',
         'completed_at',
     ];
@@ -25,6 +27,7 @@ class Order extends Model
     {
         return [
             'total_amount' => 'decimal:2',
+            'discount_amount' => 'decimal:2',
             'completed_at' => 'datetime',
         ];
     }

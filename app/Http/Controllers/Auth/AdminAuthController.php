@@ -3,17 +3,19 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\AuditLog;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class AdminAuthController extends Controller
 {
     public function create(): View|RedirectResponse
     {
-        if (Auth::check() && Auth::user()->role === 'admin') {
+        if (Auth::check() && Auth::user()->role === 'admin' && ! Auth::user()->is_locked) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -27,32 +29,53 @@ class AdminAuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $user = \App\Models\User::where('email', $credentials['email'])->first();
-        if ($user?->is_locked) {
-            return back()->withErrors(['email' => 'Tài khoản đã bị khóa.'])->onlyInput('email');
+        $email = strtolower(trim($credentials['email']));
+        $throttleKey = 'admin-login:' . $email . '|' . $request->ip();
+
+        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+            throw ValidationException::withMessages([
+                'email' => 'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng thử lại sau ' . $seconds . ' giây.',
+            ]);
         }
 
-        if (! Auth::attempt($credentials)) {
+        if (! Auth::attempt(['email' => $email, 'password' => $credentials['password']])) {
+            RateLimiter::hit($throttleKey);
+
             return back()->withErrors([
                 'email' => 'Email hoặc mật khẩu không chính xác.',
             ])->onlyInput('email');
         }
 
-        $request->session()->regenerate();
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
 
-        if (Auth::user()->role !== 'admin') {
+        if ($user->is_locked) {
             Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return back()->withErrors(['email' => 'Tài khoản đã bị khóa.'])->onlyInput('email');
+        }
+
+        if (! $user->isAdmin()) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
             return back()->withErrors([
                 'email' => 'Tài khoản này không có quyền truy cập admin.',
             ])->onlyInput('email');
         }
 
-        $user = Auth::user();
-        $user->update([
+        $request->session()->regenerate();
+        RateLimiter::clear($throttleKey);
+
+        $user->forceFill([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
-        ]);
+        ])->save();
+
         AuditLog::create([
             'user_id' => $user->id,
             'actor_id' => $user->id,
@@ -61,14 +84,18 @@ class AdminAuthController extends Controller
             'ip_address' => $request->ip(),
             'user_agent' => $request->userAgent(),
         ]);
-        $user->api_token = \Illuminate\Support\Str::random(60);
-        $user->save();
 
         return redirect()->route('admin.dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse
     {
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        if ($user) {
+            $user->revokeApiToken();
+        }
+
         Auth::logout();
 
         $request->session()->invalidate();

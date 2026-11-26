@@ -7,6 +7,7 @@ use App\Models\CartItem;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CartController extends ApiController
@@ -14,8 +15,8 @@ class CartController extends ApiController
     public function index(Request $request): JsonResponse
     {
         return $this->success(
-            $this->buildCartPayload($request),
-            'Lay gio hang thanh cong.'
+            $this->buildDatabaseCartPayload($request),
+            'Lấy giỏ hàng thành công.'
         );
     }
 
@@ -23,33 +24,49 @@ class CartController extends ApiController
     {
         $validated = $request->validate([
             'items' => 'required|array',
-            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.product_id' => 'required|integer|distinct|exists:products,id',
             'items.*.quantity' => 'required|integer|min:1',
         ]);
 
-        if (! $request->user()) {
-            return $this->success(
-                $this->buildLocalCartPayload($validated['items']),
-                'Gio hang local da duoc tinh lai.'
-            );
-        }
-
         try {
-            foreach ($validated['items'] as $item) {
-                $this->saveDatabaseCartItem(
-                    $request,
-                    (int) $item['product_id'],
-                    (int) $item['quantity'],
-                    true
-                );
-            }
+            DB::transaction(function () use ($request, $validated) {
+                $userId = $request->user()->id;
+                $productIds = collect($validated['items'])
+                    ->pluck('product_id')
+                    ->map(fn ($id) => (int) $id)
+                    ->unique()
+                    ->sort()
+                    ->values();
+
+                $products = $productIds->isNotEmpty()
+                    ? Product::query()->whereIn('id', $productIds)->where('is_active', true)->get()->keyBy('id')
+                    : collect();
+
+                foreach ($validated['items'] as $item) {
+                    $productId = (int) $item['product_id'];
+                    $product = $products->get($productId);
+                    if (! $product) {
+                        throw new HttpException(422, "Sản phẩm #{$productId} không tồn tại hoặc đã ngừng kinh doanh.");
+                    }
+
+                    $quantity = (int) $item['quantity'];
+                    if ($quantity > (int) $product->stock) {
+                        throw new HttpException(422, "Sản phẩm {$product->name} chỉ còn {$product->stock} sản phẩm trong kho.");
+                    }
+
+                    CartItem::updateOrCreate(
+                        ['user_id' => $userId, 'product_id' => $productId],
+                        ['quantity' => $quantity]
+                    );
+                }
+            });
         } catch (HttpException $exception) {
             return $this->error($exception->getMessage(), $exception->getStatusCode());
         }
 
         return $this->success(
             $this->buildDatabaseCartPayload($request),
-            'Da dong bo gio hang len tai khoan.'
+            'Đã đồng bộ giỏ hàng lên tài khoản.'
         );
     }
 
@@ -58,36 +75,41 @@ class CartController extends ApiController
         $validated = $request->validate([
             'product_id' => 'required|exists:products,id',
             'quantity' => 'nullable|integer|min:1',
-            'items' => 'nullable|array',
-            'items.*.product_id' => 'required_with:items|exists:products,id',
-            'items.*.quantity' => 'required_with:items|integer|min:1',
         ]);
 
         $product = Product::query()
             ->where('is_active', true)
-            ->findOrFail($validated['product_id']);
+            ->findOrFail((int) $validated['product_id']);
 
         $quantityToAdd = (int) ($validated['quantity'] ?? 1);
 
-        if (! $request->user()) {
-            $items = $this->mergeLocalItems($validated['items'] ?? [], $product->id, $quantityToAdd);
-
-            return $this->success(
-                $this->buildLocalCartPayload($items),
-                'Da them san pham vao gio hang local.',
-                201
-            );
-        }
-
         try {
-            $this->saveDatabaseCartItem($request, $product->id, $quantityToAdd, true);
+            DB::transaction(function () use ($request, $product, $quantityToAdd) {
+                $cartItem = CartItem::query()
+                    ->where('user_id', $request->user()->id)
+                    ->where('product_id', $product->id)
+                    ->lockForUpdate()
+                    ->first();
+
+                $currentQuantity = $cartItem ? (int) $cartItem->quantity : 0;
+                $newQuantity = $currentQuantity + $quantityToAdd;
+
+                if ($newQuantity > (int) $product->stock) {
+                    throw new HttpException(422, 'Số lượng trong giỏ vượt quá tồn kho hiện có.');
+                }
+
+                CartItem::updateOrCreate(
+                    ['user_id' => $request->user()->id, 'product_id' => $product->id],
+                    ['quantity' => $newQuantity]
+                );
+            });
         } catch (HttpException $exception) {
             return $this->error($exception->getMessage(), $exception->getStatusCode());
         }
 
         return $this->success(
             $this->buildDatabaseCartPayload($request),
-            'Da them san pham vao gio hang!',
+            'Đã thêm sản phẩm vào giỏ hàng!',
             201
         );
     }
@@ -96,46 +118,34 @@ class CartController extends ApiController
     {
         $validated = $request->validate([
             'quantity' => 'required|integer|min:0',
-            'items' => 'nullable|array',
-            'items.*.product_id' => 'required_with:items|exists:products,id',
-            'items.*.quantity' => 'required_with:items|integer|min:1',
         ]);
-
-        $product = Product::query()
-            ->where('is_active', true)
-            ->findOrFail($productId);
-
-        $quantity = (int) $validated['quantity'];
-
-        if (! $request->user()) {
-            $items = $this->setLocalItemQuantity($validated['items'] ?? [], $product->id, $quantity);
-
-            return $this->success(
-                $this->buildLocalCartPayload($items),
-                'Gio hang local da duoc cap nhat.'
-            );
-        }
 
         $cartItem = CartItem::query()
             ->where('user_id', $request->user()->id)
-            ->where('product_id', $product->id)
+            ->where('product_id', $productId)
             ->first();
 
         if (! $cartItem) {
-            return $this->error('San pham khong ton tai trong gio hang.', 404);
+            return $this->error('Sản phẩm không tồn tại trong giỏ hàng.', 404);
         }
+
+        $quantity = (int) $validated['quantity'];
 
         if ($quantity === 0) {
             $cartItem->delete();
 
             return $this->success(
                 $this->buildDatabaseCartPayload($request),
-                'Da xoa san pham khoi gio hang.'
+                'Đã xóa sản phẩm khỏi giỏ hàng.'
             );
         }
 
-        if ($product->stock !== null && $quantity > $product->stock) {
-            return $this->error('So luong trong gio vuot qua ton kho hien co.', 422);
+        $product = Product::query()
+            ->where('is_active', true)
+            ->findOrFail($productId);
+
+        if ($quantity > (int) $product->stock) {
+            return $this->error('Số lượng trong giỏ vượt quá tồn kho hiện có.', 422);
         }
 
         $cartItem->update([
@@ -144,68 +154,48 @@ class CartController extends ApiController
 
         return $this->success(
             $this->buildDatabaseCartPayload($request),
-            'Gio hang da duoc cap nhat!'
+            'Giỏ hàng đã được cập nhật!'
         );
     }
 
     public function remove(Request $request, int $productId): JsonResponse
     {
-        if (! $request->user()) {
-            $validated = $request->validate([
-                'items' => 'nullable|array',
-                'items.*.product_id' => 'required_with:items|exists:products,id',
-                'items.*.quantity' => 'required_with:items|integer|min:1',
-            ]);
-
-            $items = $this->setLocalItemQuantity($validated['items'] ?? [], $productId, 0);
-
-            return $this->success(
-                $this->buildLocalCartPayload($items),
-                'Da xoa san pham khoi gio hang local.'
-            );
-        }
-
         $deleted = CartItem::query()
             ->where('user_id', $request->user()->id)
             ->where('product_id', $productId)
             ->delete();
 
         if (! $deleted) {
-            return $this->error('San pham khong ton tai trong gio hang.', 404);
+            return $this->error('Sản phẩm không tồn tại trong giỏ hàng.', 404);
         }
 
         return $this->success(
             $this->buildDatabaseCartPayload($request),
-            'Da xoa san pham khoi gio hang!'
+            'Đã xóa sản phẩm khỏi giỏ hàng!'
         );
     }
 
     public function clear(Request $request): JsonResponse
     {
-        if (! $request->user()) {
-            return $this->success($this->emptyCartPayload('local'), 'Da xoa toan bo gio hang local!');
-        }
-
         CartItem::query()
             ->where('user_id', $request->user()->id)
             ->delete();
 
-        return $this->success($this->emptyCartPayload('database'), 'Da xoa toan bo gio hang!');
-    }
-
-    private function buildCartPayload(Request $request): array
-    {
-        if (! $request->user()) {
-            return $this->emptyCartPayload('local');
-        }
-
-        return $this->buildDatabaseCartPayload($request);
+        return $this->success([
+            'storage' => 'database',
+            'user_id' => $request->user()->id,
+            'items' => [],
+            'subtotal' => 0,
+            'total_quantity' => 0,
+            'total_items' => 0,
+        ], 'Đã xóa toàn bộ giỏ hàng!');
     }
 
     private function buildDatabaseCartPayload(Request $request): array
     {
         $items = CartItem::query()
             ->where('user_id', $request->user()->id)
+            ->whereHas('product', fn ($q) => $q->where('is_active', true))
             ->with(['product.category', 'product.brand'])
             ->latest()
             ->get()
@@ -232,122 +222,6 @@ class CartController extends ApiController
             'total_items' => $items->count(),
             'total_quantity' => $items->sum('quantity'),
             'subtotal' => $items->sum('line_total'),
-        ];
-    }
-
-    private function buildLocalCartPayload(array $items): array
-    {
-        $quantities = collect($items)
-            ->mapWithKeys(fn (array $item) => [(int) $item['product_id'] => (int) $item['quantity']])
-            ->filter(fn (int $quantity) => $quantity > 0);
-
-        $products = Product::query()
-            ->whereIn('id', $quantities->keys())
-            ->where('is_active', true)
-            ->with(['category', 'brand'])
-            ->get()
-            ->keyBy('id');
-
-        $cartItems = $quantities
-            ->map(function (int $quantity, int $productId) use ($products) {
-                $product = $products->get($productId);
-
-                if (! $product) {
-                    return null;
-                }
-
-                if ($product->stock <= 0) {
-                    return null;
-                }
-
-                $quantity = min($quantity, (int) $product->stock);
-                $unitPrice = (float) ($product->sale_price ?? $product->price ?? 0);
-
-                return [
-                    'product_id' => $productId,
-                    'quantity' => $quantity,
-                    'unit_price' => $unitPrice,
-                    'line_total' => $unitPrice * $quantity,
-                    'product' => $product,
-                ];
-            })
-            ->filter()
-            ->values();
-
-        return [
-            'storage' => 'local',
-            'items' => $cartItems,
-            'total_items' => $cartItems->count(),
-            'total_quantity' => $cartItems->sum('quantity'),
-            'subtotal' => $cartItems->sum('line_total'),
-        ];
-    }
-
-    private function saveDatabaseCartItem(Request $request, int $productId, int $quantity, bool $increment): CartItem
-    {
-        $product = Product::query()
-            ->where('is_active', true)
-            ->findOrFail($productId);
-
-        $cartItem = CartItem::query()->firstOrNew([
-            'user_id' => $request->user()->id,
-            'product_id' => $product->id,
-        ]);
-
-        $currentQuantity = $cartItem->exists ? (int) $cartItem->quantity : 0;
-        $newQuantity = $increment ? $currentQuantity + $quantity : $quantity;
-
-        if ($product->stock !== null && $newQuantity > $product->stock) {
-            throw new HttpException(422, 'So luong trong gio vuot qua ton kho hien co.');
-        }
-
-        $cartItem->fill([
-            'quantity' => $newQuantity,
-        ])->save();
-
-        return $cartItem;
-    }
-
-    private function mergeLocalItems(array $items, int $productId, int $quantityToAdd): array
-    {
-        $quantities = collect($items)
-            ->mapWithKeys(fn (array $item) => [(int) $item['product_id'] => (int) $item['quantity']]);
-
-        $quantities[$productId] = ((int) ($quantities[$productId] ?? 0)) + $quantityToAdd;
-
-        return $quantities
-            ->filter(fn (int $quantity) => $quantity > 0)
-            ->map(fn (int $quantity, int $id) => ['product_id' => $id, 'quantity' => $quantity])
-            ->values()
-            ->all();
-    }
-
-    private function setLocalItemQuantity(array $items, int $productId, int $quantity): array
-    {
-        $quantities = collect($items)
-            ->mapWithKeys(fn (array $item) => [(int) $item['product_id'] => (int) $item['quantity']]);
-
-        if ($quantity > 0) {
-            $quantities[$productId] = $quantity;
-        } else {
-            $quantities->forget($productId);
-        }
-
-        return $quantities
-            ->filter(fn (int $quantity) => $quantity > 0)
-            ->map(fn (int $quantity, int $id) => ['product_id' => $id, 'quantity' => $quantity])
-            ->values()
-            ->all();
-    }
-
-    private function emptyCartPayload(string $storage): array
-    {
-        return [
-            'storage' => $storage,
-            'items' => [],
-            'subtotal' => 0,
-            'total_quantity' => 0,
-            'total_items' => 0,
         ];
     }
 }

@@ -11,16 +11,12 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success">{{ session('success') }}</div>
-    @endif
-
     <div class="card admin-filter-card">
         <div class="card-body">
             <form method="GET" action="{{ route('admin.reviews.index') }}" class="row g-2 align-items-end">
                 <div class="col-md-4">
                     <label class="form-label" for="q">Tìm kiếm</label>
-                    <input type="text" class="form-control" id="q" name="q" value="{{ request('q') }}" placeholder="Nội dung, tên khách, tên sản phẩm...">
+                    <input type="text" class="form-control" id="q" name="q" value="{{ is_string(request('q')) ? request('q') : '' }}" placeholder="Nội dung, tên khách, tên sản phẩm...">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label" for="status">Trạng thái</label>
@@ -66,9 +62,13 @@
                         @forelse ($reviews as $review)
                             <tr>
                                 <td>
-                                    <a href="{{ route('client.product', $review->product->slug ?? '#') }}" target="_blank" class="fw-semibold text-decoration-none">
-                                        {{ $review->product->name ?? '—' }}
-                                    </a>
+                                    @if ($review->product)
+                                        <a href="{{ route('client.product', $review->product->slug) }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
+                                            {{ $review->product->name }}
+                                        </a>
+                                    @else
+                                        <span class="text-muted">Sản phẩm đã gỡ</span>
+                                    @endif
                                 </td>
                                 <td>
                                     <div class="fw-semibold">{{ $review->user->name ?? '—' }}</div>
@@ -79,8 +79,8 @@
                                         <i class="bi {{ $i <= $review->rating ? 'bi-star-fill text-warning' : 'bi-star text-secondary' }}"></i>
                                     @endfor
                                 </td>
-                                <td style="max-width: 320px;">
-                                    <p class="mb-0 text-truncate" title="{{ $review->comment }}">{{ $review->comment }}</p>
+                                <td style="max-width: 340px; white-space: normal;">
+                                    <p class="mb-0 small">{{ $review->comment }}</p>
                                 </td>
                                 <td>
                                     @if ($review->is_approved)
@@ -108,10 +108,10 @@
                                             </button>
                                         </form>
                                     @endif
-                                    <form method="POST" action="{{ route('admin.reviews.destroy', $review) }}" class="d-inline" onsubmit="return confirm('Xóa đánh giá này?');">
+                                    <form method="POST" action="{{ route('admin.reviews.destroy', $review) }}" class="d-inline" data-confirm-title="Xóa đánh giá" data-confirm="Xóa đánh giá này?" data-confirm-btn="Xóa">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa đánh giá">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Xóa đánh giá" aria-label="Xóa đánh giá #{{ $review->id }}">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </form>

@@ -19,7 +19,27 @@ class AdminMiddleware
             return redirect()->route('admin.login');
         }
 
-        if (Auth::user()->role === 'admin') {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+
+        if ($user->is_locked) {
+            if (! $request->bearerToken()) {
+                Auth::logout();
+                if ($request->hasSession()) {
+                    $request->session()->invalidate();
+                    $request->session()->regenerateToken();
+                }
+            }
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Tài khoản của bạn đã bị khóa.'], 403);
+            }
+
+            return redirect()->route('admin.login')
+                ->withErrors(['email' => 'Tài khoản của bạn đã bị khóa.']);
+        }
+
+        if ($user->isAdmin()) {
             return $next($request);
         }
 
@@ -27,6 +47,6 @@ class AdminMiddleware
             return response()->json(['message' => 'Forbidden.'], 403);
         }
 
-        return back()->with('error', 'Bạn không có quyền truy cập vào trang quản trị.');
+        return redirect()->route('home')->with('error', 'Bạn không có quyền truy cập vào trang quản trị.');
     }
 }

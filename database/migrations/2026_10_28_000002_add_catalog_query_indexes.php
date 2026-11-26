@@ -23,14 +23,14 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->dropIndex(['products_is_active_created_at_index']);
-            $table->dropIndex(['products_category_id_is_active_index']);
-            $table->dropIndex(['products_brand_id_is_active_index']);
+            $table->dropIndex('products_is_active_created_at_index');
+            $table->dropIndex('products_category_id_is_active_index');
+            $table->dropIndex('products_brand_id_is_active_index');
         });
 
         Schema::table('orders', function (Blueprint $table) {
-            $table->dropIndex(['orders_status_created_at_index']);
-            $table->dropIndex(['orders_user_id_created_at_index']);
+            $table->dropIndex('orders_status_created_at_index');
+            $table->dropIndex('orders_user_id_created_at_index');
         });
     }
 };

@@ -9,12 +9,12 @@
                 <form action="{{ route('admin.brands.index') }}" method="GET" class="d-flex">
                     <div class="input-group">
                         <input type="text" name="search" class="form-control" placeholder="Tìm kiếm thương hiệu..."
-                            value="{{ request('search') }}">
+                            aria-label="Tìm kiếm thương hiệu" value="{{ is_string(request('search')) ? request('search') : '' }}">
                         <button class="btn btn-outline-secondary" type="submit">
                             <i class="bi bi-search"></i> Tìm
                         </button>
                         @if (request('search'))
-                            <a href="{{ route('admin.brands.index') }}" class="btn btn-outline-danger" title="Xóa tìm kiếm">
+                            <a href="{{ route('admin.brands.index') }}" class="btn btn-outline-danger" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm">
                                 <i class="bi bi-x-lg"></i>
                             </a>
                         @endif
@@ -47,7 +47,7 @@
                                 <tr>
                                     <td>
                                         @if($brand->logo)
-                                            <img src="{{ Storage::url($brand->logo) }}" alt="{{ $brand->name }}" width="40"
+                                            <img src="{{ $brand->logo_url }}" alt="{{ $brand->name }}" width="40"
                                                 height="40" loading="lazy" decoding="async" style="object-fit:contain;">
                                         @else
                                             <span class="text-muted">—</span>
@@ -58,13 +58,13 @@
                                     <td>{{ $brand->products_count }}</td>
                                     <td class="text-end">
                                         <a data-admin-modal data-modal-title="Chi tiết thương hiệu" href="{{ route('admin.brands.show', $brand->id) }}"
-                                            class="btn btn-sm btn-outline-secondary"><i class="bi bi-eye"></i></a>
+                                            class="btn btn-sm btn-outline-secondary" aria-label="Xem {{ $brand->name }}"><i class="bi bi-eye"></i></a>
                                         <a data-admin-modal data-modal-title="Chỉnh sửa thương hiệu" href="{{ route('admin.brands.edit', $brand->id) }}"
-                                            class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                                            class="btn btn-sm btn-outline-primary" aria-label="Sửa {{ $brand->name }}"><i class="bi bi-pencil"></i></a>
                                         <form action="{{ route('admin.brands.destroy', $brand->id) }}" method="POST"
-                                            class="d-inline" onsubmit="return confirm('Xóa thương hiệu này?')">
+                                            class="d-inline" data-confirm-title="Xóa thương hiệu" data-confirm="Xóa thương hiệu {{ $brand->name }}?" data-confirm-btn="Xóa">
                                             @csrf @method('DELETE')
-                                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                            <button class="btn btn-sm btn-outline-danger" aria-label="Xóa {{ $brand->name }}"><i class="bi bi-trash"></i></button>
                                         </form>
                                     </td>
                                 </tr>

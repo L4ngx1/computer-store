@@ -3,48 +3,80 @@
 namespace App\Http\Controllers\Client;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Product;
-use App\Models\Category;
 use App\Models\Brand;
-use App\Models\CartItem;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
+use App\Models\Category;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Support\SearchHelper;
+use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Product::with(['category:id,name,slug', 'brand:id,name,slug'])->where('is_active', true);
+        $query = Product::with(['category:id,name,slug', 'brand:id,name,slug'])
+            ->withAvg('approvedReviews', 'rating')
+            ->withCount('approvedReviews')
+            ->where('is_active', true);
 
-        if ($request->filled('category')) {
-            $query->whereHas('category', function($q) use ($request) {
-                $q->where('slug', $request->category);
+        $categorySlug = SearchHelper::stringParam($request, 'category');
+        if ($categorySlug !== '') {
+            $query->whereHas('category', function ($q) use ($categorySlug) {
+                $q->where('slug', $categorySlug);
             });
         }
 
-        if ($request->filled('brand')) {
-            $query->whereHas('brand', function($q) use ($request) {
-                $q->where('slug', $request->brand);
+        $brandSlug = SearchHelper::stringParam($request, 'brand');
+        if ($brandSlug !== '') {
+            $query->whereHas('brand', function ($q) use ($brandSlug) {
+                $q->where('slug', $brandSlug);
             });
         }
 
-        if ($request->filled('sort')) {
-            switch ($request->sort) {
-                case 'price_asc': $query->orderBy('price', 'asc'); break;
-                case 'price_desc': $query->orderBy('price', 'desc'); break;
-                case 'newest': $query->orderBy('created_at', 'desc'); break;
-                default: $query->orderBy('created_at', 'desc'); break;
-            }
-        } else {
-            $query->orderBy('created_at', 'desc');
+        if ($request->boolean('on_sale')) {
+            $query->whereNotNull('sale_price')
+                ->whereColumn('sale_price', '<', 'price');
+        }
+
+        if ($request->boolean('in_stock')) {
+            $query->where('stock', '>', 0);
+        }
+
+        $minPrice = $request->filled('min_price') ? max(0, (float) $request->input('min_price')) : null;
+        $maxPrice = $request->filled('max_price') ? max(0, (float) $request->input('max_price')) : null;
+
+        if ($minPrice !== null) {
+            $query->whereRaw('COALESCE(sale_price, price) >= ?', [$minPrice]);
+        }
+
+        if ($maxPrice !== null && ($minPrice === null || $maxPrice >= $minPrice)) {
+            $query->whereRaw('COALESCE(sale_price, price) <= ?', [$maxPrice]);
+        }
+
+        $sort = SearchHelper::stringParam($request, 'sort');
+        switch ($sort) {
+            case 'price_asc':
+                $query->orderByRaw('COALESCE(sale_price, price) ASC');
+                break;
+            case 'price_desc':
+                $query->orderByRaw('COALESCE(sale_price, price) DESC');
+                break;
+            case 'newest':
+            default:
+                $query->orderBy('created_at', 'desc');
+                break;
         }
 
         $products = $query->paginate(12)->withQueryString();
-        $categories = Category::where('is_active', true)->get();
-        $brands = Brand::all();
+        $categories = Category::where('is_active', true)
+            ->withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('name')
+            ->get();
+        $brands = Brand::withCount(['products' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('name')
+            ->get();
 
-        return view('client.catalog', compact('products', 'categories', 'brands'));
+        return view('client.catalog', compact('products', 'categories', 'brands', 'minPrice', 'maxPrice'));
     }
 
     public function show($slug)
@@ -54,40 +86,72 @@ class CatalogController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        // Thống kê đánh giá đã duyệt (hiển thị công khai)
-        $approvedReviews = $product->approvedReviews()->with('user:id,name')->latest();
-        $reviewStats = [
-            'average' => round((float) $product->approvedReviews()->avg('rating'), 1),
-            'total' => $product->approvedReviews()->count(),
-            'distribution' => $product->approvedReviews()
-                ->selectRaw('rating, COUNT(*) as count')
-                ->groupBy('rating')
-                ->pluck('count', 'rating')
-                ->all(),
-        ];
-        $reviews = $approvedReviews->paginate(5, ['*'], 'review_page');
+        $distributionRows = $product->approvedReviews()
+            ->selectRaw('rating, COUNT(*) as count')
+            ->groupBy('rating')
+            ->pluck('count', 'rating');
 
-        // Huy hiệu "Đã mua hàng" chỉ khi người dùng đã mua (đơn hoàn tất)
+        $totalReviews = (int) $distributionRows->sum();
+        $weightedSum = 0;
+        foreach ($distributionRows as $rating => $count) {
+            $weightedSum += ((int) $rating) * ((int) $count);
+        }
+
+        $reviewStats = [
+            'average' => $totalReviews > 0 ? round($weightedSum / $totalReviews, 1) : 0.0,
+            'total' => $totalReviews,
+            'distribution' => $distributionRows->all(),
+        ];
+
+        $reviews = $product->approvedReviews()
+            ->with('user:id,name')
+            ->latest()
+            ->paginate(5, ['*'], 'review_page')
+            ->withQueryString();
+
+        $reviewerIds = $reviews->getCollection()->pluck('user_id')->filter()->unique()->values();
+        $verifiedReviewerIds = $reviewerIds->isNotEmpty()
+            ? OrderItem::query()
+                ->where('product_id', $product->id)
+                ->whereHas('order', fn ($q) => $q
+                    ->where('status', 'completed')
+                    ->whereIn('user_id', $reviewerIds))
+                ->with('order:id,user_id')
+                ->get()
+                ->pluck('order.user_id')
+                ->filter()
+                ->unique()
+                ->all()
+            : [];
+
         $hasPurchased = auth()->check() ? auth()->user()->hasPurchasedProduct($product->id) : false;
 
-        // Đánh giá của người dùng hiện tại (nếu có) để chỉnh sửa/xóa
         $myReview = auth()->check()
             ? $product->reviews()->where('user_id', auth()->id())->first()
             : null;
 
-        // Trạng thái yêu thích của người dùng hiện tại
         $isWishlisted = auth()->check()
             ? $product->wishlistedBy()->where('user_id', auth()->id())->exists()
             : false;
 
         $relatedProducts = Product::with(['images', 'category'])
+            ->withAvg('approvedReviews', 'rating')
+            ->withCount('approvedReviews')
             ->where('category_id', $product->category_id)
             ->where('id', '!=', $product->id)
             ->where('is_active', true)
             ->take(4)
             ->get();
 
-        return view('client.product', compact('product', 'relatedProducts', 'reviews', 'reviewStats', 'hasPurchased', 'myReview', 'isWishlisted'));
+        return view('client.product', compact(
+            'product',
+            'relatedProducts',
+            'reviews',
+            'reviewStats',
+            'hasPurchased',
+            'myReview',
+            'isWishlisted',
+            'verifiedReviewerIds'
+        ));
     }
-
 }

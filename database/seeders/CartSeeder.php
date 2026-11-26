@@ -2,33 +2,32 @@
 
 namespace Database\Seeders;
 
+use App\Models\CartItem;
+use App\Models\Product;
+use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class CartSeeder extends Seeder
 {
     public function run(): void
     {
-        DB::table('cart_items')->insert([
+        $customer = User::query()->where('email', 'khachhang@gmail.com')->first();
+        if (! $customer) {
+            return;
+        }
 
-            [
-                'user_id' => 1,
-                'product_id' => 1,
-                'quantity' => 2,
-            ],
+        $products = Product::query()->where('is_active', true)->take(3)->get();
 
-            [
-                'user_id' => 1,
-                'product_id' => 2,
-                'quantity' => 1,
-            ],
-
-            [
-                'user_id' => 1,
-                'product_id' => 3,
-                'quantity' => 4,
-            ]
-
-        ]);
+        foreach ($products as $index => $product) {
+            CartItem::updateOrCreate(
+                [
+                    'user_id' => $customer->id,
+                    'product_id' => $product->id,
+                ],
+                [
+                    'quantity' => min(max(1, $index + 1), max(1, (int) $product->stock)),
+                ]
+            );
+        }
     }
 }

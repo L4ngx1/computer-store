@@ -1,0 +1,341 @@
+/* Lucian UX/UI Prompt Components Stylesheet · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/ */
+
+/* ==========================================================================
+   Icon Dark Mode Toggle (replaces #447 pill with streamlined navbar icon)
+   ========================================================================== */
+.theme-icon-btn{position:relative;width:38px;height:38px;border-radius:11px;display:inline-grid;place-items:center;color:var(--ux-ink);background:transparent;transition:background-color .2s var(--ux-ease),color .2s var(--ux-ease),transform .2s var(--ux-spring)}
+.theme-icon-btn:hover{background:var(--ux-surface-2);color:var(--ux-accent)}
+.theme-icon-btn:active{transform:scale(.92)}
+.theme-icon-btn:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.theme-ic-wrap{position:relative;width:19px;height:19px;display:grid;place-items:center}
+.theme-ic{grid-area:1/1;width:19px;height:19px;transition:transform .35s var(--ux-spring),opacity .2s var(--ux-ease)}
+.theme-ic-sun,.theme-label-to-light{display:none}
+.theme-ic-moon,.theme-label-to-dark{display:block}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-ic-sun,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-to-light,
+:root[data-theme="dark"] .theme-ic-sun,
+:root[data-theme="dark"] .theme-label-to-light{display:block}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-ic-moon,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-label-to-dark,
+:root[data-theme="dark"] .theme-ic-moon,
+:root[data-theme="dark"] .theme-label-to-dark{display:none}
+
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .theme-ic-sun,
+  :root:not([data-theme="light"]) .theme-label-to-light{display:block}
+  :root:not([data-theme="light"]) .theme-ic-moon,
+  :root:not([data-theme="light"]) .theme-label-to-dark{display:none}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .theme-icon-btn,.theme-ic{transition:none!important}
+}
+
+/* ==========================================================================
+   Split Tech Hero & Storefront Enhancements
+   ========================================================================== */
+.hero-split-shell{position:relative;border-radius:20px;background:var(--ux-surface);border:1px solid var(--ux-line);box-shadow:0 12px 32px -24px var(--ux-shadow-strong);overflow:hidden}
+.hero-split-slide{min-height:360px;padding:2rem 2.25rem 1.25rem}
+.hero-split-media{height:290px;border-radius:16px;background:var(--ux-surface-2);border:1px solid var(--ux-line);display:flex;align-items:center;justify-content:center;padding:1.25rem;position:relative;overflow:hidden}
+.hero-split-media img{max-height:100%;max-width:100%;object-fit:contain}
+.hero-nav-controls{display:flex;align-items:center;justify-content:space-between;padding:.75rem 2.25rem 1.25rem;border-top:1px solid var(--ux-line)}
+.hero-nav-dots{display:flex;gap:8px;align-items:center}
+.hero-nav-dots button{width:8px;height:8px;padding:0;border:0;border-radius:999px;background:var(--ux-line-2);transition:width .25s var(--ux-ease),background-color .2s}
+.hero-nav-dots button.active{width:24px;background:var(--ux-accent)}
+.hero-nav-btns{display:flex;gap:8px}
+.hero-nav-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--ux-line-2);background:var(--ux-surface);color:var(--ux-ink);display:grid;place-items:center;transition:background-color .2s,border-color .2s,color .2s}
+.hero-nav-btn:hover{background:var(--ux-accent);border-color:var(--ux-accent);color:var(--ux-accent-ink)}
+@media (max-width:767.98px){
+  .hero-split-slide{min-height:auto;padding:1.25rem}
+  .hero-split-media{height:200px}
+  .hero-nav-controls{padding:.65rem 1.25rem 1rem}
+}
+
+.category-tile{border:1px solid var(--ux-line)!important;border-radius:14px!important;background:var(--ux-surface);transition:transform .2s var(--ux-ease),border-color .2s var(--ux-ease)}
+.category-tile:hover{transform:translateY(-2px);border-color:var(--ux-accent)!important}
+.category-icon-wrap{width:46px;height:46px;border-radius:12px;background:var(--ux-accent-soft);color:var(--ux-accent);display:grid;place-items:center;font-size:1.35rem}
+
+.active-filter-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;font-size:.8rem;font-weight:600;background:var(--ux-accent-soft);color:var(--ux-accent);border:1px solid color-mix(in srgb,var(--ux-accent) 28%,transparent);text-decoration:none;transition:background-color .15s}
+.active-filter-chip:hover{background:color-mix(in srgb,var(--ux-accent) 22%,transparent);color:var(--ux-accent)}
+
+.catalog-grid.is-list-view{display:flex;flex-direction:column;gap:14px}
+.catalog-grid.is-list-view>.col{width:100%;max-width:100%;flex:0 0 100%}
+.catalog-grid.is-list-view .u441-card{flex-direction:row;align-items:stretch}
+.catalog-grid.is-list-view .u441-card>a{width:230px;flex:none}
+.catalog-grid.is-list-view .u441-card>.card-body{padding-right:52px}
+.catalog-grid.is-list-view .product-image-container{height:100%;min-height:190px;padding-top:0}
+@media (max-width:575.98px){
+  .catalog-grid.is-list-view .u441-card{flex-direction:column}
+  .catalog-grid.is-list-view .u441-card>a{width:100%}
+  .catalog-grid.is-list-view .product-image-container{padding-top:72%;min-height:0}
+}
+
+.sticky-buy-bar{position:fixed;left:0;right:0;bottom:0;z-index:1035;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:var(--ux-surface);border-top:1px solid var(--ux-line-2);box-shadow:0 -10px 28px -12px var(--ux-shadow-strong);transform:translateY(105%);transition:transform .25s var(--ux-ease)}
+.sticky-buy-bar.is-visible{transform:none}
+
+.order-timeline{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.order-timeline-step{position:relative;text-align:center;padding:12px 8px;border-radius:14px;background:var(--ux-surface-2);border:1px solid var(--ux-line);font-size:.8rem}
+.order-timeline-step.is-done{border-color:color-mix(in srgb,var(--ux-mint) 45%,transparent);background:color-mix(in srgb,var(--ux-mint) 10%,var(--ux-surface-2))}
+.order-timeline-step.is-cur{border-color:var(--ux-accent);background:var(--ux-accent-soft)}
+.order-timeline-step i{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;margin-bottom:4px;background:var(--ux-surface);color:var(--ux-ink-2)}
+.order-timeline-step.is-done i{background:var(--ux-mint);color:#fff}
+.order-timeline-step.is-cur i{background:var(--ux-accent);color:var(--ux-accent-ink)}
+@media (max-width:575.98px){.order-timeline{grid-template-columns:repeat(2,1fr)}}
+
+.rating-inline-stars{display:inline-flex;align-items:center;gap:4px;font-size:.76rem;font-weight:600;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.rating-inline-stars i{color:#f5a524}
+
+/* ==========================================================================
+   #429 Search autocomplete · https://lucianlabs.dev/uxui-prompt/#429
+   ========================================================================== */
+.u429{position:relative;width:100%;max-width:340px}
+.u429-w{position:relative}
+.u429-f{position:relative;z-index:2;display:flex;align-items:center;gap:8px;height:38px;padding:0 8px 0 12px;border-radius:12px;background:var(--ux-surface-2);box-shadow:0 0 0 1px var(--ux-line-2);cursor:text;transition:box-shadow .2s var(--ux-ease),background-color .2s var(--ux-ease)}
+.u429-f:focus-within,.u429.is-open .u429-f{background:var(--ux-surface);box-shadow:0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
+.u429-f svg{flex:none;width:16px;height:16px;fill:none;stroke:var(--ux-ink-3);stroke-width:2;stroke-linecap:round}
+.u429-in{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;outline:none;font-size:.82rem;font-weight:500;color:var(--ux-ink)}
+.u429-in::placeholder{color:var(--ux-ink-3);opacity:1}
+.u429 .u429-in:focus-visible{outline:none}
+.u429-kb{flex:none;height:22px;padding:0 6px;border-radius:6px;display:grid;place-items:center;background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line);font:inherit;font-size:11px;font-weight:600;color:var(--ux-ink-3)}
+.u429-dd{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:1060;min-width:min(320px,90vw);padding:6px;border-radius:14px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 22px 44px -18px var(--ux-shadow-strong);transform-origin:50% 0;opacity:0;transform:translateY(-8px) scale(.96);visibility:hidden;transition:opacity .16s var(--ux-ease),transform .2s var(--ux-ease),visibility 0s linear .2s}
+.u429.is-open .u429-dd{opacity:1;transform:none;visibility:visible;transition:opacity .18s var(--ux-ease),transform .5s cubic-bezier(.3,1.4,.5,1),visibility 0s}
+.u429-pill{position:absolute;left:6px;right:6px;top:6px;height:46px;border-radius:10px;background:color-mix(in srgb,var(--ux-ink) 7%,transparent);transform:translateY(var(--py,0px));opacity:var(--po,0);transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .15s;pointer-events:none}
+.u429-lb{position:relative}
+.u429-o{position:relative;display:flex;align-items:center;gap:10px;height:46px;padding:0 10px;border-radius:10px;cursor:pointer;color:var(--ux-ink-2);text-decoration:none}
+.u429.is-open .u429-o{animation:u429-row .45s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i) * 35ms)}
+@keyframes u429-row{from{opacity:0;transform:translateY(-6px)}}
+.u429-o[aria-selected="true"]{color:var(--ux-ink)}
+.u429-ic{flex:none;width:30px;height:30px;border-radius:8px;overflow:hidden;display:grid;place-items:center;background:var(--ux-surface-2)}
+.u429-ic img{width:100%;height:100%;object-fit:contain;padding:2px}
+.u429-t{flex:1;min-width:0;font-size:.84rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u429-t mark{background:none;color:var(--ux-accent);font-weight:700;padding:0}
+.u429-m{flex:none;font-size:.74rem;font-weight:700;color:var(--ux-ink-2)}
+.u429-en{flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--ux-line-2);font-size:11px;color:var(--ux-ink-3);opacity:0;transform:scale(.6);transition:opacity .15s,transform .35s cubic-bezier(.34,1.7,.5,1)}
+.u429-o[aria-selected="true"] .u429-en{opacity:1;transform:none}
+.u429-no{padding:10px;font-size:.82rem;color:var(--ux-ink-3)}
+.u429-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ==========================================================================
+   #435 Toast notifications · https://lucianlabs.dev/uxui-prompt/#435
+   ========================================================================== */
+.u435-host{position:fixed;left:20px;bottom:20px;z-index:2050;width:min(340px,calc(100vw - 96px));pointer-events:none}
+.u435-rg{position:relative;width:100%;height:76px;pointer-events:none}
+.u435-t{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:11px;padding:0 8px 0 14px;border-radius:16px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 14px 30px -14px var(--ux-shadow-strong),0 2px 6px -2px var(--ux-shadow);transform-origin:50% 100%;transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--s,1));opacity:var(--o,1);transition:transform .62s cubic-bezier(.3,1.42,.52,1),opacity .3s var(--ux-ease);touch-action:pan-y;user-select:none;cursor:grab;pointer-events:auto}
+.u435-t.is-drag{transition:opacity .3s var(--ux-ease);cursor:grabbing}
+.u435-t>*{transition:opacity .25s var(--ux-ease)}
+.u435-t.is-back>*{opacity:0}
+.u435-ic{position:relative;flex:none;width:22px;height:22px}
+.u435-ic>span{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center}
+.u435-ic .ok{background:var(--ux-mint);color:var(--ux-surface)}
+.u435-ic .er{background:var(--ux-danger);color:#fff}
+.u435-ic svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.u435-ic .ok path{stroke-dasharray:18;stroke-dashoffset:18;animation:u435-draw .4s var(--ux-ease) .22s forwards}
+.u435-t.is-in .u435-ic .ok{animation:u435-pop .5s cubic-bezier(.34,1.7,.5,1) .08s both}
+@keyframes u435-draw{to{stroke-dashoffset:0}}
+@keyframes u435-pop{from{transform:scale(.3)}}
+.u435-tx{flex:1;min-width:0;font-size:13.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ux-ink)}
+.u435-x{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:8px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);transition:background-color .15s,color .15s}
+.u435-x:hover{background:var(--ux-surface-2);color:var(--ux-ink)}
+.u435-x svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.u435-pb{position:absolute;left:16px;right:16px;bottom:0;height:2px;border-radius:2px;overflow:hidden}
+.u435-pb i{display:block;height:100%;border-radius:inherit;background:var(--ux-mint);opacity:.75;transform-origin:0 50%;animation:u435-pb linear forwards}
+.u435-t.is-err .u435-pb i{background:var(--ux-danger)}
+@keyframes u435-pb{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.u435-rg.is-paused .u435-pb i{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.u435-pb{display:none}}
+
+/* ==========================================================================
+   #441 Product card & #442 Add to cart · https://lucianlabs.dev/uxui-prompt/#441
+   ========================================================================== */
+.u441-card{border:1px solid var(--ux-line)!important;border-radius:16px!important;background:var(--ux-surface);box-shadow:0 6px 18px -14px var(--ux-shadow-strong)!important;transition:transform .22s var(--ux-ease),border-color .22s var(--ux-ease),box-shadow .22s var(--ux-ease)}
+.u441-card:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--ux-accent) 35%,var(--ux-line))!important;box-shadow:0 16px 32px -20px var(--ux-shadow-strong)!important}
+.u441-actions{position:absolute;top:10px;right:10px;z-index:3;display:flex;flex-direction:column;gap:6px}
+.u441-wl,.u441-cmp{position:relative;width:34px;height:34px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--ux-surface);box-shadow:0 2px 10px -2px var(--ux-shadow-strong);color:var(--ux-ink-2);transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1),color .2s,background-color .2s}
+.u441-wl:active,.u441-cmp:active{--k:.86;transition:transform .1s var(--ux-ease)}
+.u441-wl svg,.u441-cmp svg{width:16px;height:16px;fill:transparent;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:fill .2s}
+.u441-wl[aria-pressed="true"]{color:var(--ux-danger)}
+.u441-wl[aria-pressed="true"] svg{fill:currentColor;animation:u441-heart .55s cubic-bezier(.3,1.8,.5,1)}
+@keyframes u441-heart{0%{transform:scale(.4)}60%{transform:scale(1.3)}100%{transform:none}}
+.u441-wl b{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:var(--c,var(--ux-danger));opacity:0;pointer-events:none}
+.u441-wl.is-burst b{animation:u441-burst .6s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes u441-burst{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-24px) scale(.3)}}
+.u441-wl i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--ux-danger);opacity:0;pointer-events:none}
+.u441-wl.is-burst i{animation:u441-ring .5s var(--ux-ease)}
+@keyframes u441-ring{0%{opacity:.8;transform:scale(.6)}100%{opacity:0;transform:scale(1.5)}}
+.u441-cmp[aria-pressed="true"]{background:var(--ux-accent);color:var(--ux-accent-ink)}
+.u441-add{position:relative;display:grid;height:36px;width:100%;padding:0 12px;border:1px solid color-mix(in srgb,var(--ux-accent) 28%,transparent);border-radius:10px;background:var(--ux-accent-soft);color:var(--ux-accent);font-size:.81rem;font-weight:650;transform:scale(var(--k,1));transition:transform .35s var(--ux-spring),background-color .2s var(--ux-ease),color .2s var(--ux-ease)}
+.u441-add:not(:disabled):hover{background:var(--ux-accent);color:var(--ux-accent-ink);border-color:var(--ux-accent)}
+.u441-add:disabled{opacity:.55;cursor:not-allowed}
+.u441-add:not(:disabled):active{--k:.94;transition:transform .1s var(--ux-ease)}
+.u441-add>span{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:opacity .2s var(--ux-ease),transform .45s cubic-bezier(.3,1.6,.5,1)}
+.u441-add>span+span{opacity:0;transform:translateY(10px)}
+.u441-add.is-ok{background:var(--ux-mint);color:#fff}
+.u441-add.is-ok>span:first-child{opacity:0;transform:translateY(-10px)}
+.u441-add.is-ok>span+span{opacity:1;transform:none}
+.u441-price-wrap{font-variant-numeric:tabular-nums}
+
+/* ==========================================================================
+   #443 Payment method · https://lucianlabs.dev/uxui-prompt/#443
+   ========================================================================== */
+.u443-ls{position:relative;display:flex;flex-direction:column;gap:10px}
+.u443-ring{position:absolute;left:0;right:0;top:0;height:66px;border-radius:16px;box-shadow:0 0 0 1.75px var(--ux-accent),0 0 0 5px var(--ux-accent-soft);transform:translateY(var(--y,0px));transition:transform .55s cubic-bezier(.3,1.45,.5,1);pointer-events:none;z-index:2}
+.u443-c{position:relative;display:flex;align-items:center;gap:14px;min-height:66px;padding:12px 16px;border-radius:16px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2);cursor:pointer;transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1)}
+.u443-c:active{--k:.98;transition:transform .1s var(--ux-ease)}
+.u443-c input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.u443-mk{flex:none;width:46px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800}
+.u443-mk.is-cod{background:var(--ux-accent-soft);color:var(--ux-accent)}
+.u443-mk.is-bank{background:rgba(17,156,114,.14);color:var(--ux-mint)}
+.u443-nm{flex:1;min-width:0}
+.u443-nm b{display:block;font-size:.94rem;font-weight:650;color:var(--ux-ink)}
+.u443-nm small{display:block;font-size:.78rem;color:var(--ux-ink-2)}
+.u443-rd{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.75px var(--ux-line-2);transition:background-color .2s,box-shadow .2s}
+.u443-rd::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--ux-accent-ink);transform:scale(0);transition:transform .2s var(--ux-ease)}
+.u443-c.is-sel .u443-rd{background:var(--ux-accent);box-shadow:inset 0 0 0 1.75px var(--ux-accent)}
+.u443-c.is-sel .u443-rd::after{transform:none;transition:transform .55s cubic-bezier(.3,1.9,.5,1) .08s}
+.u443-c input:focus-visible~.u443-rd{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u443-bank-box{margin-top:10px;padding:14px 16px;border-radius:14px;background:var(--ux-surface-2);border:1px solid var(--ux-line);font-size:.86rem}
+
+/* ==========================================================================
+   #444 Checkout steps · https://lucianlabs.dev/uxui-prompt/#444
+   ========================================================================== */
+.u444-wrap{display:flex;justify-content:center;margin-bottom:1.75rem}
+.u444-st{position:relative;display:flex;width:min(540px,100%);margin:0;padding:0;list-style:none}
+.u444-ln{position:relative;flex:1;height:3px;align-self:flex-start;margin:17px -14px 0;border-radius:2px;background:var(--ux-line-2);overflow:hidden;z-index:0}
+.u444-ln i{display:block;height:100%;border-radius:inherit;background:var(--ux-accent);transform-origin:0 50%;transform:scaleX(0);transition:transform .32s cubic-bezier(.5,0,.4,1)}
+.u444-ln.is-on i{transform:none}
+.u444-s{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:1}
+.u444-dot{position:relative;width:36px;height:36px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--ux-surface);box-shadow:inset 0 0 0 2px var(--ux-line-2);font-size:14px;font-weight:700;color:var(--ux-ink-3);font-variant-numeric:tabular-nums;transition:background-color .25s var(--ux-ease),box-shadow .25s var(--ux-ease),color .25s,transform .45s cubic-bezier(.34,1.7,.5,1)}
+.u444-dot b,.u444-dot svg{grid-area:1/1;transition:opacity .2s,transform .5s cubic-bezier(.3,1.8,.5,1)}
+.u444-dot svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.2) rotate(-30deg)}
+.u444-s.is-done .u444-dot{background:var(--ux-accent);box-shadow:inset 0 0 0 2px var(--ux-accent);color:var(--ux-accent-ink)}
+.u444-s.is-done .u444-dot b{opacity:0;transform:scale(.4)}
+.u444-s.is-done .u444-dot svg{opacity:1;transform:none}
+.u444-s.is-cur .u444-dot{box-shadow:inset 0 0 0 2px var(--ux-accent);color:var(--ux-accent)}
+.u444-s.is-cur .u444-dot::after{content:"";position:absolute;inset:-6px;border-radius:50%;box-shadow:0 0 0 2px var(--ux-accent-soft);animation:u444-breathe 2s ease-in-out infinite}
+@keyframes u444-breathe{50%{transform:scale(1.12);opacity:.5}}
+.u444-s span{font-size:12px;font-weight:600;color:var(--ux-ink-3);white-space:nowrap;text-align:center}
+.u444-s.is-done span{color:var(--ux-ink-2)}
+.u444-s.is-cur span{color:var(--ux-ink);font-weight:700}
+@media (max-width:420px){.u444-s{width:64px}.u444-s span{font-size:11px}}
+
+/* ==========================================================================
+   #445 Apply a coupon · https://lucianlabs.dev/uxui-prompt/#445
+   ========================================================================== */
+.u445{position:relative;display:flex;flex-direction:column;gap:10px}
+.u445-tk{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ux-mint) 45%,transparent);background:color-mix(in srgb,var(--ux-mint) 10%,var(--ux-surface-2))}
+.u445-l{flex:none;padding:6px 10px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:var(--ux-accent);color:var(--ux-accent-ink)}
+.u445-l b{font-size:.92rem;font-weight:800;line-height:1.1;white-space:nowrap}
+.u445-l small{font-size:.6rem;font-weight:700;letter-spacing:.08em;opacity:.9}
+.u445-r{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.u445-r b{font-size:.82rem;font-weight:700;color:var(--ux-ink);line-height:1.25}
+.u445-r small{font-size:.74rem;color:var(--ux-ink-2)}
+.u445-stamp{flex:none;padding:3px 8px;border-radius:999px;color:var(--ux-mint);font-size:.72rem;font-weight:700;background:color-mix(in srgb,var(--ux-mint) 16%,transparent);white-space:nowrap}
+.u445-fd{display:flex;gap:8px}
+.u445-fd.is-shake{animation:u445-shake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes u445-shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.u445-in{flex:1;min-width:0;height:42px;padding:0 12px;border:0;border-radius:12px;background:var(--ux-surface-2);box-shadow:0 0 0 1px var(--ux-line-2);font-size:.88rem;font-weight:650;letter-spacing:.04em;color:var(--ux-ink);outline:none;transition:box-shadow .2s}
+.u445-in:focus{box-shadow:0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
+.u445-fd.is-err .u445-in{box-shadow:0 0 0 1.5px var(--ux-danger),0 0 0 4px color-mix(in srgb,var(--ux-danger) 14%,transparent)}
+.u445-ap{flex:none;min-width:84px;height:42px;padding:0 14px;border:0;border-radius:12px;display:grid;place-items:center;background:var(--ux-ink);color:var(--ux-surface);font-size:.85rem;font-weight:650;transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1)}
+.u445-ap:active{--k:.94;transition:transform .1s var(--ux-ease)}
+.u445-msg{min-height:18px;margin:0;font-size:.78rem;color:var(--ux-danger);opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .3s var(--ux-ease)}
+.u445-msg.is-on{opacity:1;transform:none}
+.u445-msg.is-ok{color:var(--ux-mint)}
+.u445-chips{display:flex;flex-wrap:wrap;gap:6px}
+.u445-chip{border:1px dashed var(--ux-line-2);background:var(--ux-surface-2);color:var(--ux-ink);border-radius:8px;padding:3px 9px;font-size:.74rem;font-weight:600;transition:border-color .15s,background-color .15s}
+.u445-chip:hover{border-color:var(--ux-accent);background:var(--ux-accent-soft)}
+
+/* ==========================================================================
+   #446 Rating summary · https://lucianlabs.dev/uxui-prompt/#446
+   ========================================================================== */
+.u446{position:relative;display:block;--am:#F5A524}
+.u446-w{display:flex;flex-direction:column;gap:16px}
+.u446-avg{display:flex;flex-direction:column;align-items:center;text-align:center}
+.u446-n{display:block;font-size:2.35rem;font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--ux-ink)}
+.u446-st{position:relative;display:block;width:101px;height:18px;margin-top:8px}
+.u446-st svg{position:absolute;left:0;top:0;width:101px;height:18px}
+.u446-st .bs path{fill:var(--ux-surface-3)}
+.u446-st .fl{clip-path:inset(0 100% 0 0);transition:clip-path 1s cubic-bezier(.3,.7,.2,1) .15s}
+.u446-st .fl path{fill:var(--am)}
+.u446.is-in .u446-st .fl{clip-path:inset(0 var(--cut,100%) 0 0)}
+.u446-dt{display:block;margin-top:6px;font-size:.82rem;color:var(--ux-ink-2)}
+.u446-ls{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.u446-row{display:grid;grid-template-columns:34px 1fr 48px;align-items:center;gap:8px;height:26px;padding:0 6px;border-radius:8px;font-size:.82rem;font-variant-numeric:tabular-nums;color:var(--ux-ink-2);outline:none;transition:opacity .25s,background .2s}
+.u446-row>span:first-child{display:flex;align-items:center;gap:3px;font-weight:600}
+.u446-row>span:first-child svg{width:11px;height:11px;fill:var(--ux-ink-3);transition:fill .2s}
+.u446-bar{position:relative;height:8px;border-radius:4px;background:var(--ux-surface-3);overflow:hidden}
+.u446-bar i{position:absolute;inset:0;border-radius:inherit;background:var(--am);transform:scaleX(0);transform-origin:left;transition:transform .9s var(--ux-spring);transition-delay:calc(.2s + var(--k) * 80ms)}
+.u446.is-in .u446-bar i{transform:scaleX(var(--p,0))}
+.u446-v{position:relative;display:grid;justify-items:end;height:18px;overflow:hidden}
+.u446-v b,.u446-v em{grid-area:1/1;font-style:normal;font-weight:600;line-height:18px;transition:opacity .2s,transform .35s var(--ux-spring)}
+.u446-v em{opacity:0;transform:translateY(12px);font-weight:700;color:var(--ux-ink)}
+.u446-ls.is-hov .u446-row{opacity:.42}
+.u446-ls.is-hov .u446-row.is-on{opacity:1;background:var(--ux-surface-2)}
+.u446-row.is-on>span:first-child svg{fill:var(--am)}
+.u446-row.is-on .u446-v b{opacity:0;transform:translateY(-12px)}
+.u446-row.is-on .u446-v em{opacity:1;transform:none}
+.u446-row:focus-visible{box-shadow:0 0 0 2px var(--ux-accent)}
+
+/* ==========================================================================
+   #450 Back to top + support FAB · https://lucianlabs.dev/uxui-prompt/#450
+   ========================================================================== */
+.u450-dock{position:fixed;right:20px;bottom:20px;z-index:2040;width:56px;height:120px;pointer-events:none}
+.u450-top{position:absolute;right:6px;bottom:68px;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--ux-surface);color:var(--ux-ink);box-shadow:0 0 0 1px var(--ux-line-2),0 10px 22px -12px var(--ux-shadow-strong);overflow:hidden;pointer-events:auto;transition:transform .5s var(--ux-spring),opacity .25s,visibility 0s}
+.u450-top:hover{transform:translateY(-2px)}
+.u450-top:active{transform:scale(.92)}
+.u450-top>*{grid-area:1/1}
+.u450-top svg.rg{position:absolute;inset:0;width:44px;height:44px;transform:rotate(-90deg)}
+.u450-top .rg circle{fill:none;stroke-width:2.5}
+.u450-top .rg .tr{stroke:var(--ux-line)}
+.u450-top .rg .pr{stroke:var(--ux-accent);stroke-linecap:round;stroke-dasharray:122.5;stroke-dashoffset:calc(122.5 * (1 - var(--p,0)));transition:stroke-dashoffset .12s linear}
+.u450-top svg.ar{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u450-top.is-fly svg.ar{animation:u450-fly .7s cubic-bezier(.5,0,.3,1)}
+@keyframes u450-fly{45%{transform:translateY(-30px);opacity:0}46%{transform:translateY(26px);opacity:0}}
+.u450-top.is-hide,.u450-dock.is-open .u450-top{transform:translateY(10px) scale(.6);opacity:0;visibility:hidden;transition:transform .35s var(--ux-ease),opacity .25s,visibility 0s .35s}
+.u450-fab{position:absolute;right:0;bottom:0;width:56px;height:56px;border-radius:28px;background:var(--ux-accent);box-shadow:0 14px 28px -14px var(--ux-accent);overflow:hidden;pointer-events:auto;transition:width .6s var(--ux-spring),height .6s var(--ux-spring),border-radius .45s var(--ux-ease),background .18s,box-shadow .35s}
+.u450-dock.is-open .u450-fab{width:min(310px,calc(100vw - 32px));height:316px;border-radius:20px;background:var(--ux-surface);box-shadow:0 26px 50px -22px var(--ux-shadow-strong),0 0 0 1px var(--ux-line-2)}
+.u450-open{position:absolute;right:0;bottom:0;width:56px;height:56px;display:grid;place-items:center;padding:0;border:0;border-radius:28px;background:none;color:var(--ux-accent-ink);transition:opacity .2s,transform .45s var(--ux-spring),visibility 0s}
+.u450-open svg{width:26px;height:26px;transition:transform .4s var(--ux-spring)}
+.u450-open svg path{fill:currentColor}
+.u450-open svg circle{fill:var(--ux-accent)}
+.u450-dock.is-open .u450-open{opacity:0;transform:scale(.4) rotate(-30deg);visibility:hidden;transition:opacity .15s,transform .3s var(--ux-ease),visibility 0s .3s}
+.u450-p{position:absolute;right:0;bottom:0;width:min(310px,calc(100vw - 32px));height:316px;display:flex;flex-direction:column;padding:14px;opacity:0;visibility:hidden;transition:opacity .15s,visibility 0s .15s}
+.u450-dock.is-open .u450-p{opacity:1;visibility:visible;transition:opacity .25s .12s,visibility 0s}
+.u450-hd{display:flex;align-items:center;gap:10px}
+.u450-av{position:relative;width:34px;height:34px;flex:none;border-radius:50%;background:var(--ux-accent-soft);display:grid;place-items:center;color:var(--ux-accent)}
+.u450-av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:var(--ux-mint);box-shadow:0 0 0 2px var(--ux-surface)}
+.u450-hd div{flex:1;min-width:0}
+.u450-hd b{display:block;font-size:.88rem;font-weight:700;color:var(--ux-ink)}
+.u450-hd span{display:block;font-size:.75rem;color:var(--ux-ink-2)}
+.u450-x{width:30px;height:30px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:none;color:var(--ux-ink-3)}
+.u450-x:hover{background:var(--ux-surface-2);color:var(--ux-ink)}
+.u450-msgs{flex:1;display:flex;flex-direction:column;gap:8px;margin-top:10px;overflow-y:auto}
+.u450-bb{margin:0;padding:8px 11px;border-radius:12px;background:var(--ux-surface-2);font-size:.8rem;color:var(--ux-ink)}
+.u450-f{display:grid;gap:6px;margin-top:8px}
+.u450-in{height:34px;padding:0 10px;border:0;border-radius:10px;background:var(--ux-surface-2);font-size:.8rem;color:var(--ux-ink);box-shadow:inset 0 0 0 1px var(--ux-line)}
+.u450-ta{padding:8px 10px;border:0;border-radius:10px;background:var(--ux-surface-2);font-size:.8rem;color:var(--ux-ink);box-shadow:inset 0 0 0 1px var(--ux-line);resize:none}
+.u450-sd{height:36px;border:0;border-radius:10px;background:var(--ux-accent);color:var(--ux-accent-ink);font-size:.82rem;font-weight:650}
+
+/* ==========================================================================
+   #424 FAQ accordion · https://lucianlabs.dev/uxui-prompt/#424
+   ========================================================================== */
+.u424-ls{width:100%;margin:0;padding:8px;border-radius:20px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 20px 40px -26px var(--ux-shadow-strong);list-style:none}
+.u424-it+.u424-it{box-shadow:0 -1px 0 var(--ux-line)}
+.u424-q{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:10px 12px 10px 16px;border:0;border-radius:14px;background:none;font-size:.88rem;font-weight:650;letter-spacing:-.01em;color:var(--ux-ink);text-align:left;transition:background-color .2s}
+.u424-q:hover{background:var(--ux-surface-2)}
+.u424-q span{flex:1}
+.u424-pm{position:relative;width:26px;height:26px;flex:none;border-radius:50%;background:var(--ux-surface-2);transition:background-color .3s,transform .5s var(--ux-spring)}
+.u424-q:hover .u424-pm{transform:scale(1.08)}
+.u424-pm::before,.u424-pm::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:1.75px;margin:-.875px 0 0 -5px;border-radius:2px;background:var(--ux-ink);transition:transform .55s cubic-bezier(.3,1.6,.5,1),background-color .3s}
+.u424-pm::after{transform:rotate(90deg)}
+.u424-it.open .u424-pm{background:var(--ux-ink)}
+.u424-it.open .u424-pm::before,.u424-it.open .u424-pm::after{background:var(--ux-surface)}
+.u424-it.open .u424-pm::after{transform:rotate(180deg)}
+.u424-a{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s cubic-bezier(.25,1,.35,1)}
+.u424-it.open .u424-a{grid-template-rows:1fr}
+.u424-a>div{min-height:0;overflow:hidden}
+.u424-a p{margin:0;padding:0 46px 14px 16px;font-size:.83rem;line-height:1.6;color:var(--ux-ink-2);opacity:0;transform:translateY(-6px);transition:opacity .2s,transform .3s var(--ux-ease)}
+.u424-it.open .u424-a p{opacity:1;transform:none;transition:opacity .35s var(--ux-ease) .1s,transform .5s cubic-bezier(.3,1.4,.5,1) .08s}
+@media (prefers-reduced-motion:reduce){.u424-a,.u424-a p,.u424-pm::before,.u424-pm::after{transition:none!important}}

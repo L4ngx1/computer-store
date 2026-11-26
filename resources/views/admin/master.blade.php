@@ -4,44 +4,106 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        (function () {
+            try {
+                var stored = localStorage.getItem('color-scheme');
+                var meta = document.querySelector('meta[name="color-scheme"]');
+                if (stored === 'light' || stored === 'dark') {
+                    if (meta) meta.content = stored;
+                    document.documentElement.setAttribute('data-theme', stored);
+                    document.documentElement.setAttribute('data-bs-theme', stored);
+                } else {
+                    var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                    document.documentElement.setAttribute('data-bs-theme', sysDark ? 'dark' : 'light');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <title>@yield('title', 'Quản trị') | Computer Store</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    @if(Auth::check())
-        <meta name="api-token" content="{{ Auth::user()->api_token }}">
-    @endif
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="/css/lucian-tokens.css">
+    <link rel="stylesheet" href="/css/lucian-components.css">
     <style>
         :root { --admin-blue: #2563eb; --admin-ink: #172033; --admin-muted: #718096; --admin-line: #e8edf5; --admin-bg: #f7f9fc; }
         * { box-sizing: border-box; }
-        body { margin: 0; background: var(--admin-bg); color: var(--admin-ink); font-family: "DM Sans", sans-serif; font-size: .95rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+        body { margin: 0; background: var(--admin-bg); color: var(--admin-ink); font-family: "Inter", system-ui, sans-serif; font-size: .875rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+        [data-bs-theme="dark"] { --admin-blue: #60a5fa; --admin-ink: #f1f4fa; --admin-muted: rgba(241, 244, 250, .66); --admin-line: rgba(255, 255, 255, .09); --admin-bg: #0b0e17; }
+        [data-bs-theme="dark"] .admin-sidebar,
+        [data-bs-theme="dark"] .admin-topbar,
+        [data-bs-theme="dark"] .admin-filter-card,
+        [data-bs-theme="dark"] .admin-notification,
+        [data-bs-theme="dark"] #adminPageModal .modal-header,
+        [data-bs-theme="dark"] #adminPageModal .modal-body,
+        [data-bs-theme="dark"] #adminPageModal .admin-user-form .card,
+        [data-bs-theme="dark"] #adminPageModal .admin-user-detail .card,
+        [data-bs-theme="dark"] #adminPageModal .admin-user-form .card-header,
+        [data-bs-theme="dark"] #adminPageModal .admin-user-detail .card-header,
+        [data-bs-theme="dark"] #deleteModal .modal-content,
+        [data-bs-theme="dark"] .u417-tg { background: var(--ux-surface) !important; color: var(--ux-ink) !important; border-color: var(--ux-line) !important; }
+        [data-bs-theme="dark"] .admin-nav a:hover,
+        [data-bs-theme="dark"] .admin-nav a.active { color: var(--admin-blue); background: rgba(96, 165, 250, .14); }
+        [data-bs-theme="dark"] .admin-nav a,
+        [data-bs-theme="dark"] .sidebar-footer button,
+        [data-bs-theme="dark"] .admin-filter-card .form-label,
+        [data-bs-theme="dark"] .form-label,
+        [data-bs-theme="dark"] .table thead th,
+        [data-bs-theme="dark"] .admin-notification__title,
+        [data-bs-theme="dark"] .admin-notification__body { color: var(--admin-muted); }
+        [data-bs-theme="dark"] .admin-filter-card .form-control,
+        [data-bs-theme="dark"] .admin-filter-card .form-select,
+        [data-bs-theme="dark"] .admin-filter-card .btn-light,
+        [data-bs-theme="dark"] .btn-light,
+        [data-bs-theme="dark"] #adminPageModal .modal-body .form-control,
+        [data-bs-theme="dark"] #adminPageModal .modal-body .form-select,
+        [data-bs-theme="dark"] #deleteModal .delete-product-name { background: var(--ux-surface-2) !important; color: var(--ux-ink) !important; border-color: var(--ux-line-2) !important; }
+        [data-bs-theme="dark"] .user-avatar { color: #93c5fd; background: rgba(96, 165, 250, .18); }
+        [data-bs-theme="dark"] .table { --bs-table-hover-bg: rgba(255, 255, 255, .04); }
         .admin-content, .admin-content button, .admin-content input, .admin-content select, .admin-content textarea { font-family: inherit; }
         .admin-content h1, .admin-content h2, .admin-content h3, .admin-content h4, .admin-content h5, .admin-content h6 { color: var(--admin-ink); font-weight: 700; letter-spacing: -.025em; }
-        .admin-content h1, .admin-content .h1 { font-size: 1.65rem; line-height: 1.25; }
-        .admin-content h2, .admin-content .h2 { font-size: 1.35rem; line-height: 1.3; }
-        .admin-content h3, .admin-content .h3 { font-size: 1.15rem; line-height: 1.35; }
-        .admin-content h4, .admin-content .h4 { font-size: 1.05rem; line-height: 1.4; }
-        .admin-content h5, .admin-content .h5 { font-size: .98rem; line-height: 1.45; }
-        .admin-content h6, .admin-content .h6 { font-size: .9rem; line-height: 1.45; }
+        .admin-content h1, .admin-content .h1 { font-size: 1.35rem; line-height: 1.25; }
+        .admin-content h2, .admin-content .h2 { font-size: 1.15rem; line-height: 1.3; }
+        .admin-content h3, .admin-content .h3 { font-size: 1.02rem; line-height: 1.35; }
+        .admin-content h4, .admin-content .h4 { font-size: .94rem; line-height: 1.4; }
+        .admin-content h5, .admin-content .h5 { font-size: .88rem; line-height: 1.45; }
+        .admin-content h6, .admin-content .h6 { font-size: .82rem; line-height: 1.45; }
         .admin-content h1 i, .admin-content h2 i, .admin-content h3 i, .admin-content h4 i, .admin-content h5 i, .admin-content h6 i { display: none; }
-        .admin-content .fs-5 { font-size: 1.05rem !important; }
-        .admin-content .fs-6 { font-size: .9rem !important; }
-        .admin-content small, .admin-content .small { font-size: .82rem; }
+        .admin-content .fs-5 { font-size: .96rem !important; }
+        .admin-content .fs-6 { font-size: .84rem !important; }
+        .admin-content small, .admin-content .small { font-size: .78rem; }
         .admin-shell { min-height: 100vh; display: flex; }
-        .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 1030; width: 248px; display: flex; flex-direction: column; padding: 22px 14px; background: #fff; border-right: 1px solid var(--admin-line); }
-        .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 26px; color: var(--admin-ink); text-decoration: none; font-weight: 700; letter-spacing: -.02em; }
-        .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #2563eb, #60a5fa); box-shadow: 0 6px 14px #2563eb33; }
-        .nav-label { margin: 18px 12px 8px; color: #a0aec0; font-size: .65rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .admin-sidebar { position: fixed; inset: 0 auto 0 0; z-index: 1030; width: 248px; display: flex; flex-direction: column; padding: 22px 14px; background: #fff; border-right: 1px solid var(--admin-line); transition: width .55s cubic-bezier(.3,1.3,.45,1); }
+        .brand { display: flex; align-items: center; gap: 10px; padding: 0 12px 26px; color: var(--admin-ink); text-decoration: none; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; }
+        .brand-mark { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 10px; color: #fff; background: linear-gradient(135deg, #2563eb, #60a5fa); box-shadow: 0 6px 14px #2563eb33; }
+        .nav-label { margin: 18px 12px 8px; color: #a0aec0; font-size: .65rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; transition: opacity .2s; }
         .admin-nav { display: grid; gap: 4px; }
-        .admin-nav a { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border-radius: 9px; color: #718096; text-decoration: none; font-size: .88rem; font-weight: 500; transition: .2s ease; }
+        .admin-nav a { position: relative; display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-radius: 9px; color: #718096; text-decoration: none; font-size: .83rem; font-weight: 500; transition: .2s ease; white-space: nowrap; overflow: hidden; }
         .admin-nav a:hover, .admin-nav a.active { color: var(--admin-blue); background: #eff6ff; }
-        .admin-nav a i { width: 18px; font-size: 1rem; text-align: center; }
+        .admin-nav a i { width: 18px; flex: none; font-size: 1rem; text-align: center; }
         .sidebar-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--admin-line); }
-        .sidebar-footer button { width: 100%; padding: 10px 12px; color: #718096; background: transparent; border: 0; text-align: left; }
-        .admin-main { width: calc(100% - 248px); margin-left: 248px; }
+        .sidebar-footer button { display: flex; align-items: center; width: 100%; padding: 10px 12px; color: #718096; background: transparent; border: 0; text-align: left; white-space: nowrap; overflow: hidden; }
+        .u417-lb { white-space: nowrap; overflow: hidden; transition: opacity .25s ease, transform .35s ease; }
+        .u417-bd { margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: var(--admin-blue); color: #fff; font-size: 10px; font-weight: 800; line-height: 18px; text-align: center; }
+        /* Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417 */
+        .u417-tg { position: absolute; right: -12px; top: 24px; z-index: 5; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--admin-line), 0 2px 6px -2px rgba(23,32,51,.22); color: #475569; transition: transform .5s cubic-bezier(.3,1.6,.5,1), color .2s; cursor: pointer; }
+        .u417-tg:hover { color: var(--admin-blue); transform: scale(1.12); }
+        .u417-tg svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform .55s cubic-bezier(.3,1.6,.5,1); }
+        .admin-main { width: calc(100% - 248px); margin-left: 248px; transition: width .55s cubic-bezier(.3,1.3,.45,1), margin-left .55s cubic-bezier(.3,1.3,.45,1); }
+        @media (min-width: 992px) {
+            body.admin-is-rail .admin-sidebar { width: 74px; padding: 22px 11px; }
+            body.admin-is-rail .admin-main { width: calc(100% - 74px); margin-left: 74px; }
+            body.admin-is-rail .u417-lb,
+            body.admin-is-rail .nav-label { opacity: 0; width: 0; pointer-events: none; }
+            body.admin-is-rail .u417-tg svg { transform: rotate(180deg); }
+            body.admin-is-rail .admin-nav a { justify-content: center; padding: 10px 8px; }
+            body.admin-is-rail .u417-bd { position: absolute; right: 4px; top: 4px; min-width: 15px; height: 15px; font-size: 9px; line-height: 15px; }
+        }
         .admin-topbar { height: 70px; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; background: #fff; border-bottom: 1px solid var(--admin-line); }
         .topbar-title { color: var(--admin-muted); font-size: .8rem; font-weight: 500; }
         .admin-user { display: flex; align-items: center; gap: 10px; }
@@ -75,19 +137,19 @@
         @keyframes admin-notification-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
         @media (max-width: 575.98px) { .admin-notification { top: 12px; right: 16px; } }
         .table { --bs-table-bg: transparent; --bs-table-hover-bg: #f8fbff; }
-        .table > :not(caption) > * > * { padding: .9rem .85rem; border-bottom-color: var(--admin-line); font-size: .88rem; vertical-align: middle; }
-        .table thead th { color: #8a96a8; font-size: .74rem; font-weight: 700; letter-spacing: .055em; text-transform: uppercase; white-space: nowrap; }
-        .btn { border-radius: 8px; font-size: .88rem; font-weight: 600; }
+        .table > :not(caption) > * > * { padding: .78rem .85rem; border-bottom-color: var(--admin-line); font-size: .83rem; vertical-align: middle; }
+        .table thead th { color: #8a96a8; font-size: .71rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+        .btn { border-radius: 8px; font-size: .82rem; font-weight: 600; }
         .btn-primary { background: var(--admin-blue); border-color: var(--admin-blue); box-shadow: 0 5px 12px #2563eb24; }
-        .form-label { margin-bottom: .4rem; color: #536174; font-size: .84rem; font-weight: 600; }
-        .form-control, .form-select { min-height: 42px; border-color: #dfe6f0; border-radius: 8px; font-size: .88rem; }
+        .form-label { margin-bottom: .35rem; color: #536174; font-size: .8rem; font-weight: 600; }
+        .form-control, .form-select { min-height: 38px; border-color: #dfe6f0; border-radius: 8px; font-size: .84rem; }
         .form-control:focus, .form-select:focus { border-color: #93c5fd; box-shadow: 0 0 0 .2rem #2563eb14; }
         .badge { padding: .42em .68em; font-weight: 600; border-radius: 6px; }
         #adminPageModal .modal-dialog { width: min(96vw, 1320px); max-width: 1320px; margin: 1rem auto; }
         #adminPageModal .modal-content { overflow: hidden; border-radius: 16px !important; }
         #adminPageModal .modal-header { padding: 18px 24px; background: #fff; }
         #adminPageModal .modal-title { margin: 0; color: var(--admin-ink); font-size: .98rem; font-weight: 700; }
-        #adminPageModal .modal-body { overflow-x: hidden; background: #f8fafc; font-family: "DM Sans", sans-serif; }
+        #adminPageModal .modal-body { overflow-x: hidden; background: #f8fafc; font-family: "Inter", system-ui, sans-serif; }
         #adminPageModal .modal-body { max-height: calc(100vh - 100px); }
         #adminPageModal .modal-body button, #adminPageModal .modal-body input, #adminPageModal .modal-body select, #adminPageModal .modal-body textarea { font-family: inherit; }
         #adminPageModal .modal-body > .d-flex.justify-content-between,
@@ -139,7 +201,14 @@
         #adminPageModal #productForm > .product-edit-section--pricing { grid-column: 1; }
         #adminPageModal #productForm > .product-edit-section--warranty { grid-column: 2; }
         #adminPageModal #productForm > .product-edit-section--classification { grid-column: 1 / -1; }
+        #adminPageModal #productForm > .product-edit-section--attributes { grid-column: 1 / -1; }
         #adminPageModal #productForm > .product-edit-section--status { grid-column: 1; align-self: center; }
+        .gallery-thumb { border: 2px solid transparent; border-radius: 6px; overflow: hidden; transition: border-color 0.2s, opacity 0.2s; opacity: 0.75; padding: 0; background: transparent; cursor: pointer; width: 70px; height: 70px; flex-shrink: 0; }
+        .gallery-thumb:hover { border-color: #aaa; opacity: 1; }
+        .gallery-thumb.active-thumb { border-color: #dc3545; opacity: 1; }
+        #mainImage { transition: opacity 0.2s ease; }
+        .admin-sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); z-index: 1025; }
+        .admin-sidebar-backdrop.show { display: block; }
         #adminPageModal #productForm > .product-edit-actions { grid-column: 2; align-self: end; justify-content: flex-end; margin-bottom: 24px !important; }
         #adminPageModal #productForm > .product-edit-section--basic textarea { min-height: 70px; }
         #adminPageModal #productForm > .product-edit-section--pricing .mb-3 { margin-bottom: 12px !important; }
@@ -246,11 +315,10 @@
             #adminPageModal .admin-user-detail .col-lg-8,
             #adminPageModal .admin-user-detail .col-lg-4 { flex: 0 0 100%; max-width: 100%; }
         }
-        .stat-card { position: relative; overflow: hidden; min-height: 132px; }
-        .stat-card::after { content: ""; position: absolute; right: -25px; bottom: -34px; width: 110px; height: 110px; border-radius: 50%; background: #eff6ff; }
-        .stat-icon { position: relative; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: #2563eb; background: #eff6ff; }
-        .stat-card h2 { position: relative; z-index: 1; margin: 14px 0 2px; font-size: 1.35rem; }
-        .stat-card p { position: relative; z-index: 1; margin: 0; color: var(--admin-muted); font-size: .76rem; }
+        .stat-card { position: relative; min-height: 124px; }
+        .stat-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px; color: #2563eb; background: #eff6ff; }
+        .stat-card h2 { margin: 14px 0 2px; font-size: 1.45rem; }
+        .stat-card p { margin: 0; color: var(--admin-muted); font-size: .8rem; }
         .mobile-menu { display: none; }
         @media (max-width: 991.98px) {
             .admin-sidebar { transform: translateX(-100%); transition: transform .2s ease; }
@@ -270,33 +338,41 @@
 </head>
 
 <body>
+    <script>
+        try { if (localStorage.getItem('admin-sidebar-rail') === '1') document.body.classList.add('admin-is-rail'); } catch (e) {}
+    </script>
     <div class="admin-shell">
         <aside class="admin-sidebar" id="adminSidebar">
-            <a class="brand" href="{{ route('admin.dashboard') }}">
+            <button class="u417-tg d-none d-lg-grid" type="button" id="adminRailToggle" aria-controls="adminSidebar" aria-expanded="true" aria-label="Thu gọn thanh bên">
+                <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>
+            </button>
+            <a class="brand" href="{{ route('admin.dashboard') }}" title="Computer Store">
                 <span class="brand-mark"><i class="bi bi-grid-1x2-fill"></i></span>
-                <span>Computer Store</span>
+                <span class="u417-lb">Computer Store</span>
             </a>
             <div class="nav-label">Tổng quan</div>
             <nav class="admin-nav">
-                <a class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}"><i class="bi bi-grid"></i> Dashboard</a>
+                <a class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}" href="{{ route('admin.dashboard') }}" title="Bảng điều khiển"><i class="bi bi-grid"></i> <span class="u417-lb">Bảng điều khiển</span></a>
             </nav>
             <div class="nav-label">Quản lý cửa hàng</div>
             <nav class="admin-nav">
-                <a class="{{ request()->routeIs('admin.orders.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}"><i class="bi bi-bag"></i> Đơn hàng</a>
-                <a class="{{ request()->routeIs('admin.products.*') ? 'active' : '' }}" href="{{ route('admin.products.index') }}"><i class="bi bi-box-seam"></i> Sản phẩm</a>
-                <a class="{{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}" href="{{ route('admin.reviews.index') }}"><i class="bi bi-chat-square-text"></i> Đánh giá</a>
-                <a class="{{ request()->routeIs('admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}"><i class="bi bi-tags"></i> Danh mục</a>
-                <a class="{{ request()->routeIs('admin.brands.*') ? 'active' : '' }}" href="{{ route('admin.brands.index') }}"><i class="bi bi-award"></i> Thương hiệu</a>
+                <a class="{{ request()->routeIs('admin.orders.*') ? 'active' : '' }}" href="{{ route('admin.orders.index') }}" title="Đơn hàng"><i class="bi bi-bag"></i> <span class="u417-lb">Đơn hàng</span></a>
+                <a class="{{ request()->routeIs('admin.products.*') ? 'active' : '' }}" href="{{ route('admin.products.index') }}" title="Sản phẩm"><i class="bi bi-box-seam"></i> <span class="u417-lb">Sản phẩm</span></a>
+                <a class="{{ request()->routeIs('admin.coupons.*') ? 'active' : '' }}" href="{{ route('admin.coupons.index') }}" title="Mã giảm giá"><i class="bi bi-ticket-perforated"></i> <span class="u417-lb">Mã giảm giá</span></a>
+                <a class="{{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}" href="{{ route('admin.reviews.index') }}" title="Đánh giá"><i class="bi bi-chat-square-text"></i> <span class="u417-lb">Đánh giá</span></a>
+                <a class="{{ request()->routeIs('admin.contacts.*') ? 'active' : '' }}" href="{{ route('admin.contacts.index') }}" title="Liên hệ"><i class="bi bi-envelope"></i> <span class="u417-lb">Liên hệ</span>@if(($unreadContactsCount ?? 0) > 0)<span class="u417-bd">{{ $unreadContactsCount }}</span>@endif</a>
+                <a class="{{ request()->routeIs('admin.categories.*') ? 'active' : '' }}" href="{{ route('admin.categories.index') }}" title="Danh mục"><i class="bi bi-tags"></i> <span class="u417-lb">Danh mục</span></a>
+                <a class="{{ request()->routeIs('admin.brands.*') ? 'active' : '' }}" href="{{ route('admin.brands.index') }}" title="Thương hiệu"><i class="bi bi-award"></i> <span class="u417-lb">Thương hiệu</span></a>
             </nav>
             <div class="nav-label">Hệ thống</div>
             <nav class="admin-nav">
-                <a class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}"><i class="bi bi-people"></i> Người dùng</a>
-                <a class="{{ request()->routeIs('admin.audit-logs.*') ? 'active' : '' }}" href="{{ route('admin.audit-logs.index') }}"><i class="bi bi-clock-history"></i> Nhật ký hoạt động</a>
+                <a class="{{ request()->routeIs('admin.users.*') ? 'active' : '' }}" href="{{ route('admin.users.index') }}" title="Người dùng"><i class="bi bi-people"></i> <span class="u417-lb">Người dùng</span></a>
+                <a class="{{ request()->routeIs('admin.audit-logs.*') ? 'active' : '' }}" href="{{ route('admin.audit-logs.index') }}" title="Nhật ký hoạt động"><i class="bi bi-clock-history"></i> <span class="u417-lb">Nhật ký hoạt động</span></a>
             </nav>
             <div class="sidebar-footer">
                 <form action="{{ route('admin.logout') }}" method="POST">
                     @csrf
-                    <button type="submit"><i class="bi bi-box-arrow-left me-2"></i> Đăng xuất</button>
+                    <button type="submit" title="Đăng xuất"><i class="bi bi-box-arrow-left me-2"></i> <span class="u417-lb">Đăng xuất</span></button>
                 </form>
             </div>
         </aside>
@@ -308,11 +384,15 @@
                     <span class="topbar-title">@yield('title', 'Dashboard')</span>
                 </div>
                 <div class="admin-user">
+                    @include('partials.lucian.theme-toggle')
+                    <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn-sm btn-light border d-none d-md-inline-flex align-items-center gap-1" title="Xem cửa hàng">
+                        <i class="bi bi-shop"></i> <span>Storefront</span>
+                    </a>
                     <div class="text-end d-none d-sm-block">
                         <div class="small fw-semibold">{{ Auth::user()->name ?? 'Quản trị viên' }}</div>
-                        <div class="small text-muted">Administrator</div>
+                        <div class="small text-muted">Quản trị viên</div>
                     </div>
-                    <span class="user-avatar">{{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}</span>
+                    <span class="user-avatar">{{ mb_strtoupper(mb_substr(Auth::user()->name ?? 'A', 0, 1, 'UTF-8'), 'UTF-8') }}</span>
                 </div>
             </header>
             <main class="admin-content">
@@ -341,7 +421,8 @@
             </main>
         </section>
     </div>
-    <div class="modal fade" id="adminPageModal" tabindex="-1" aria-hidden="true">
+    <div class="admin-sidebar-backdrop" id="adminSidebarBackdrop"></div>
+    <div class="modal fade" id="adminPageModal" tabindex="-1" aria-labelledby="adminPageModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-header border-bottom">
@@ -358,7 +439,17 @@
     </div>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
     <script>
-        document.getElementById('sidebarToggle')?.addEventListener('click', () => document.getElementById('adminSidebar').classList.toggle('open'));
+        const adminSidebar = document.getElementById('adminSidebar');
+        const adminSidebarBackdrop = document.getElementById('adminSidebarBackdrop');
+        const closeMobileSidebar = () => {
+            adminSidebar?.classList.remove('open');
+            adminSidebarBackdrop?.classList.remove('show');
+        };
+        document.getElementById('sidebarToggle')?.addEventListener('click', () => {
+            const isOpen = adminSidebar?.classList.toggle('open');
+            adminSidebarBackdrop?.classList.toggle('show', Boolean(isOpen));
+        });
+        adminSidebarBackdrop?.addEventListener('click', closeMobileSidebar);
         window.previewProductThumbnail = (input) => {
             const file = input.files?.[0];
             const form = input.form;
@@ -613,7 +704,11 @@
                         message: data.message || 'Sản phẩm đã được lưu thành công.',
                         type: 'success'
                     }));
-                    window.location.reload();
+                    if (form.closest('#adminPageModal')) {
+                        window.location.reload();
+                    } else {
+                        window.location.href = form.dataset.redirectUrl || '{{ route('admin.products.index') }}';
+                    }
                     return;
                 }
 
@@ -623,19 +718,34 @@
                     : (data.message || 'Không thể lưu sản phẩm. Vui lòng thử lại.');
                 if (typeof window.adminNotify === 'function') {
                     window.adminNotify(errorMessage, 'error');
-                } else {
-                    alert(errorMessage);
                 }
             } catch (error) {
                 console.error('Error saving product:', error);
                 const errorMessage = 'Có lỗi kết nối khi lưu sản phẩm. Vui lòng thử lại.';
                 if (typeof window.adminNotify === 'function') {
                     window.adminNotify(errorMessage, 'error');
-                } else {
-                    alert(errorMessage);
                 }
             } finally {
                 if (submitButton?.isConnected) submitButton.disabled = false;
+            }
+        });
+
+        document.addEventListener('click', (event) => {
+            const thumbBtn = event.target.closest('[data-switch-image]');
+            if (thumbBtn) {
+                const container = thumbBtn.closest('.card-body') || document;
+                const main = container.querySelector('#mainImage');
+                if (main && thumbBtn.dataset.switchImage) {
+                    main.style.opacity = '0';
+                    const nextSrc = thumbBtn.dataset.switchImage;
+                    setTimeout(() => {
+                        main.src = nextSrc;
+                        main.style.opacity = '1';
+                    }, 120);
+                }
+                container.querySelectorAll('.gallery-thumb').forEach((t) => t.classList.remove('active-thumb'));
+                thumbBtn.classList.add('active-thumb');
+                return;
             }
         });
 
@@ -655,11 +765,13 @@
                 const documentFragment = new DOMParser().parseFromString(html, 'text/html');
                 const content = documentFragment.querySelector('.admin-content');
                 if (!content) throw new Error('Nội dung modal không hợp lệ');
+                document.querySelectorAll('script[data-admin-modal-script]').forEach((s) => s.remove());
                 adminPageModalBody.innerHTML = content.innerHTML;
                 adminPageModalBody.querySelectorAll('.page-heading, .admin-content > .d-flex.justify-content-between, .admin-content > .container-fluid > .row:first-child').forEach((element) => element.remove());
                 adminPageModalBody.querySelectorAll('a[href*="/admin/"][class*="btn-outline-secondary"]').forEach((element) => element.remove());
                 adminPageModalBody.querySelectorAll('script').forEach((script) => {
                     const executable = document.createElement('script');
+                    executable.dataset.adminModalScript = '1';
                     executable.textContent = script.textContent;
                     document.body.appendChild(executable);
                     script.remove();
@@ -668,7 +780,24 @@
                 adminPageModalBody.innerHTML = '<div class="alert alert-danger m-4">Không thể tải nội dung. Vui lòng thử lại.</div>';
             }
         });
+        const railToggle = document.getElementById('adminRailToggle');
+        function setAdminRail(isRail) {
+            document.body.classList.toggle('admin-is-rail', isRail);
+            if (railToggle) {
+                railToggle.setAttribute('aria-expanded', String(!isRail));
+                railToggle.setAttribute('aria-label', isRail ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên');
+            }
+        }
+        try {
+            if (localStorage.getItem('admin-sidebar-rail') === '1') setAdminRail(true);
+        } catch (e) {}
+        railToggle?.addEventListener('click', () => {
+            const next = !document.body.classList.contains('admin-is-rail');
+            setAdminRail(next);
+            try { localStorage.setItem('admin-sidebar-rail', next ? '1' : '0'); } catch (e) {}
+        });
     </script>
+    @include('partials.shared.confirm-dialog')
     @stack('scripts')
 </body>
 

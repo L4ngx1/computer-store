@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Facades\Storage;
+use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
@@ -27,7 +27,12 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'price' => 'decimal:2',
+            'sale_price' => 'decimal:2',
+            'stock' => 'integer',
             'warranty_period' => 'integer',
+            'is_featured' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 
@@ -74,6 +79,16 @@ class Product extends Model
         return $this->hasMany(Wishlist::class);
     }
 
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function cartItems()
+    {
+        return $this->hasMany(CartItem::class);
+    }
+
     /**
      * Lấy URL đầy đủ cho ảnh đại diện của sản phẩm.
      *
@@ -82,14 +97,6 @@ class Product extends Model
      */
     public function getThumbnailAttribute($value)
     {
-        if ($value) {
-            // Nếu giá trị đã là một URL, trả về luôn
-            if (filter_var($value, FILTER_VALIDATE_URL)) {
-                return $value;
-            }
-            // Ngược lại, tạo URL từ đường dẫn lưu trữ
-            return Storage::disk('public')->url($value);
-        }
-        return null; // Hoặc trả về một ảnh placeholder: asset('images/placeholder.png')
+        return MediaUrl::resolve($value);
     }
 }

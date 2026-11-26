@@ -17,6 +17,7 @@ class DashboardController extends Controller
             'latestOrders' => $data['latest_orders'],
             'latestProducts' => $data['latest_products'],
             'lowStockProducts' => $data['low_stock_products'],
+            'charts' => $data['charts'],
         ]);
     }
 }

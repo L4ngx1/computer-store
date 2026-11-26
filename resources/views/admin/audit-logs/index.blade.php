@@ -8,12 +8,12 @@
         <div class="card-body">
             <form class="row g-2 align-items-end" method="GET">
                 <div class="col-md-5">
-                    <label class="form-label">Tìm kiếm</label>
-                    <input class="form-control" name="search" value="{{ request('search') }}" placeholder="Nội dung, người dùng hoặc IP">
+                    <label class="form-label" for="auditSearchInput">Tìm kiếm</label>
+                    <input class="form-control" id="auditSearchInput" name="search" value="{{ is_string(request('search')) ? request('search') : '' }}" placeholder="Nội dung, người dùng hoặc IP">
                 </div>
                 <div class="col-md-4">
-                    <label class="form-label">Loại hoạt động</label>
-                    <select class="form-select" name="action">
+                    <label class="form-label" for="auditActionSelect">Loại hoạt động</label>
+                    <select class="form-select" id="auditActionSelect" name="action">
                         <option value="">Tất cả hoạt động</option>
                         @foreach($actions as $action)
                             <option value="{{ $action }}" @selected(request('action') === $action)>{{ $action }}</option>
@@ -37,12 +37,14 @@
                     <tr>
                         <td class="text-nowrap">{{ $log->created_at->format('d/m/Y H:i') }}</td>
                         <td><strong>{{ $log->description }}</strong><div class="small text-muted">{{ $log->action }}</div></td>
-                        <td>{{ $log->user?->name ?? 'Đã xóa' }}</td>
+                        <td>{{ $log->user?->name ?? ($log->metadata['deleted_user']['name'] ?? 'Đã xóa') }}</td>
                         <td>{{ $log->actor?->name ?? 'Hệ thống' }}</td>
                         <td>{{ $log->ip_address ?? '-' }}</td>
                         <td class="text-end">
-                            @if(in_array($log->action, ['user.locked', 'user.unlocked', 'user.updated'], true) && $log->user)
-                                <form method="POST" action="{{ route('admin.audit-logs.undo', $log) }}" onsubmit="return confirm('Hoàn tác hoạt động này?')">
+                            @if(! empty($log->metadata['undone_at']))
+                                <span class="badge bg-secondary">Đã hoàn tác</span>
+                            @elseif(in_array($log->action, ['user.locked', 'user.unlocked', 'user.updated'], true) && $log->user && $log->user_id !== Auth::id())
+                                <form method="POST" action="{{ route('admin.audit-logs.undo', $log) }}" data-confirm-title="Hoàn tác hoạt động" data-confirm="Hoàn tác hoạt động này?" data-confirm-btn="Hoàn tác" data-confirm-class="btn-warning">
                                     @csrf
                                     <button class="btn btn-sm btn-outline-warning" type="submit">Hoàn tác</button>
                                 </form>

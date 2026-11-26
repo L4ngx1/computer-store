@@ -5,7 +5,7 @@
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
-            <p class="text-uppercase text-muted small mb-1">Admin / Products</p>
+            <p class="text-uppercase text-muted small mb-1">Quản trị / Sản phẩm</p>
             <h1 class="h3 mb-0">Thêm Sản phẩm Mới</h1>
         </div>
         <a href="{{ route('admin.products.index') }}" class="btn btn-secondary">
@@ -15,7 +15,7 @@
 
     <div class="card border-0 shadow-sm">
         <div class="card-body">
-            <form id="productForm" method="POST" data-admin-product-form data-api-url="{{ route('admin.products.api.store', [], false) }}">
+            <form id="productForm" action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" data-admin-product-form data-api-url="{{ route('admin.products.api.store', [], false) }}" data-redirect-url="{{ route('admin.products.index') }}">
                 @csrf
 
                 <div class="mb-4 product-edit-section--basic">
@@ -182,11 +182,10 @@
                     <button type="submit" class="btn btn-primary btn-lg">
                         Tạo sản phẩm
                     </button>
-                    <button type="button" class="btn btn-secondary btn-lg" data-bs-dismiss="modal">Đóng</button>
+                    <a href="{{ route('admin.products.index') }}" class="btn btn-secondary btn-lg" onclick="if (this.closest('#adminPageModal')) { event.preventDefault(); bootstrap.Modal.getOrCreateInstance(this.closest('#adminPageModal')).hide(); }">Đóng</a>
                 </div>
             </form>
         </div>
     </div>
-</div>
 
 @endsection

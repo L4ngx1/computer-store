@@ -2,17 +2,14 @@
 
 namespace App\Notifications\Auth;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
  * Thông báo xác minh địa chỉ email (tiếng Việt).
  */
-class VerifyEmailNotification extends Notification implements ShouldQueue
+class VerifyEmailNotification extends Notification
 {
-    use Queueable;
 
     /**
      * Get the notification's delivery channels.

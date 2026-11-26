@@ -8,17 +8,17 @@
         <div class="card-body">
             <form action="{{ route('admin.users.index') }}" method="GET" class="row g-2 align-items-end">
                 <div class="col-12">
-                    <label class="form-label">Tìm kiếm</label>
+                    <label for="userSearchInput" class="form-label">Tìm kiếm</label>
                     <div class="input-group">
-                    <input type="text" name="search" class="form-control" placeholder="Tìm tên, email, số điện thoại..." value="{{ request('search') }}">
-                    <button class="btn btn-primary" type="submit">
-                        <i class="bi bi-search me-1"></i> Tìm kiếm
-                    </button>
-                    @if (request('search'))
-                        <a href="{{ route('admin.users.index') }}" class="btn btn-outline-danger" title="Xóa tìm kiếm">
-                            <i class="bi bi-x-lg"></i>
-                        </a>
-                    @endif
+                        <input type="text" id="userSearchInput" name="search" class="form-control" placeholder="Tìm tên, email, số điện thoại..." value="{{ is_string(request('search')) ? request('search') : '' }}">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-search me-1"></i> Tìm kiếm
+                        </button>
+                        @if (request('search'))
+                            <a href="{{ route('admin.users.index') }}" class="btn btn-outline-danger" title="Xóa tìm kiếm" aria-label="Xóa tìm kiếm">
+                                <i class="bi bi-x-lg"></i>
+                            </a>
+                        @endif
                     </div>
                 </div>
             </form>
@@ -51,9 +51,9 @@
                             <td>{{ $user->id }}</td>
                             <td>
                                 <div class="d-flex align-items-center">
-                                    <div class="avatar-circle bg-primary text-white rounded-circle me-2" 
+                                    <div class="avatar-circle bg-primary text-white rounded-circle me-2"
                                          style="width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
-                                        {{ substr($user->name, 0, 1) }}
+                                        {{ mb_strtoupper(mb_substr($user->name, 0, 1, 'UTF-8'), 'UTF-8') }}
                                     </div>
                                     <strong>{{ $user->name }}</strong>
                                 </div>
@@ -62,7 +62,7 @@
                             <td>{{ $user->phone ?? '-' }}</td>
                             <td>
                                 <span class="badge {{ $user->isAdmin() ? 'bg-danger' : 'bg-info' }}">
-                                    {{ $user->isAdmin() ? 'Admin' : 'Người dùng' }}
+                                    {{ $user->isAdmin() ? 'Admin' : 'Khách hàng' }}
                                 </span>
                             </td>
                             <td>
@@ -72,38 +72,18 @@
                             </td>
                             <td>
                                 <div class="btn-group btn-group-sm" role="group">
-                                    <a data-admin-modal data-modal-title="Chi tiết người dùng" href="{{ route('admin.users.show', $user->id) }}" class="btn btn-outline-primary" title="Xem chi tiết">
+                                    <a data-admin-modal data-modal-title="Chi tiết người dùng" href="{{ route('admin.users.show', $user->id) }}" class="btn btn-outline-primary" title="Xem chi tiết" aria-label="Xem {{ $user->name }}">
                                         <i class="bi bi-eye"></i>
                                     </a>
-                                    <a data-admin-modal data-modal-title="Chỉnh sửa người dùng" href="{{ route('admin.users.edit', $user->id) }}" class="btn btn-outline-warning" title="Chỉnh sửa">
+                                    <a data-admin-modal data-modal-title="Chỉnh sửa người dùng" href="{{ route('admin.users.edit', $user->id) }}" class="btn btn-outline-warning" title="Chỉnh sửa" aria-label="Sửa {{ $user->name }}">
                                         <i class="bi bi-pencil"></i>
                                     </a>
-                                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ $user->id }}" title="Xóa">
+                                    <button type="button" class="btn btn-outline-danger js-delete-user-btn"
+                                            data-user-name="{{ $user->name }}"
+                                            data-delete-action="{{ route('admin.users.destroy', $user->id) }}"
+                                            title="Xóa" aria-label="Xóa {{ $user->name }}">
                                         <i class="bi bi-trash"></i>
                                     </button>
-                                </div>
-
-                                <!-- Delete Modal -->
-                                <div class="modal fade" id="deleteModal{{ $user->id }}" tabindex="-1">
-                                    <div class="modal-dialog modal-sm">
-                                        <div class="modal-content">
-                                            <div class="modal-header">
-                                                <h5 class="modal-title">Xác nhận xóa</h5>
-                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                            </div>
-                                            <div class="modal-body">
-                                                Bạn chắc chắn muốn xóa người dùng <strong>{{ $user->name }}</strong>?
-                                            </div>
-                                            <div class="modal-footer">
-                                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
-                                                <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" style="display: inline;">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-danger">Xóa</button>
-                                                </form>
-                                            </div>
-                                        </div>
-                                    </div>
                                 </div>
                             </td>
                         </tr>
@@ -119,11 +99,45 @@
         </div>
     </div>
 
-    <!-- Pagination -->
     @if ($users->hasPages())
         <div class="d-flex justify-content-center mt-4">
             {{ $users->links() }}
         </div>
     @endif
 </div>
+
+<!-- Single Shared Delete Modal outside .table-responsive -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1" aria-labelledby="deleteUserModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteUserModalTitle">Xác nhận xóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body">
+                Bạn chắc chắn muốn xóa người dùng <strong id="deleteUserNameText">này</strong>?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <form id="deleteUserForm" action="" method="POST" class="d-inline">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger">Xóa</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script>
+    document.querySelectorAll('.js-delete-user-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.getElementById('deleteUserNameText').textContent = btn.dataset.userName || 'này';
+            document.getElementById('deleteUserForm').action = btn.dataset.deleteAction || '';
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteUserModal')).show();
+        });
+    });
+</script>
+@endpush

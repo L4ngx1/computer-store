@@ -42,8 +42,8 @@
 .hero-split-media img{max-height:100%;max-width:100%;object-fit:contain}
 .hero-nav-controls{display:flex;align-items:center;justify-content:space-between;padding:.75rem 2.25rem 1.25rem;border-top:1px solid var(--ux-line)}
 .hero-nav-dots{display:flex;gap:8px;align-items:center}
-.hero-nav-dots button{width:8px;height:8px;padding:0;border:0;border-radius:999px;background:var(--ux-line-2);transition:width .25s var(--ux-ease),background-color .2s}
-.hero-nav-dots button.active{width:24px;background:var(--ux-accent)}
+.hero-nav-dots.carousel-indicators [data-bs-target]{box-sizing:border-box;width:8px;height:8px;padding:0;margin:0;border:0;border-radius:999px;background-color:color-mix(in srgb,var(--ux-ink) 24%,transparent);background-clip:border-box;opacity:1;text-indent:-999px;overflow:hidden;transition:width .25s var(--ux-ease),background-color .2s}
+.hero-nav-dots.carousel-indicators [data-bs-target].active{width:24px;height:8px;background-color:var(--ux-accent);opacity:1}
 .hero-nav-btns{display:flex;gap:8px}
 .hero-nav-btn{width:36px;height:36px;border-radius:50%;border:1px solid var(--ux-line-2);background:var(--ux-surface);color:var(--ux-ink);display:grid;place-items:center;transition:background-color .2s,border-color .2s,color .2s}
 .hero-nav-btn:hover{background:var(--ux-accent);border-color:var(--ux-accent);color:var(--ux-accent-ink)}
